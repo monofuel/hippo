@@ -73,8 +73,10 @@ This approach ensures full stack traces in CI environments and makes debugging s
 
 ## Tests
 
-- you can use `nim check` to verify files compile, eg: `nim check src/racha_fixer.nim`
-  - nim check does not return any text on success.
+- you can use `nim check` to verify that files compile.
+  - For Hippo you **must** use the C++ backend otherwise the CUDA/HIP bindings will not be analysed. Add `-b:cpp` (or the long form `--backend:cpp`).
+    - Example: `nim check -b:cpp src/hippo.nim`
+  - `nim check` prints nothing on success.
 
 - you can run unit tests with `nimble test`
 - make sure to run unit tests! they should always pass.
