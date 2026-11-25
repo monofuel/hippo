@@ -12,7 +12,10 @@ import
 ## BlockDim, GridDim, ThreadIdx, BlockIdx, are all referring to GPU threads.
 
 
-const SingleThread = defined(js) or not compileOption("threads")
+const
+  SingleThread = defined(js) or not compileOption("threads")
+  AtomicLockCount = 64
+  DynamicSharedAlignment = 16
 
 type
   Dim3* = object
@@ -149,6 +152,8 @@ type
     lock: Lock
     arrived, generation, completed, laneCount: int
     shared: ptr SimpleSharedSlot
+    dynamicAllocation, dynamicData: pointer
+    dynamicBytes: int
   SimpleKernelError* = object of CatchableError
     ## User kernel failures with their original exception type and diagnostic text.
     originalType*: string
@@ -164,6 +169,87 @@ var
   blockDim* {.threadvar.}: BlockDim
   gridDim* {.threadvar.}: GridDim
   currentSimpleBlock {.threadvar.}: ptr SimpleBlockState
+
+when not SingleThread:
+  var atomicLocks: array[AtomicLockCount, Lock]
+  for lock in atomicLocks.mitems:
+    initLock(lock)
+
+template withSimpleAtomic(address: pointer; body: untyped) =
+  # Raw kernel pointers refer to ordinary storage, not constructed Atomic objects.
+  when not SingleThread:
+    let lock = addr atomicLocks[(cast[uint](address) shr 2) mod AtomicLockCount]
+    acquire(lock[])
+  try:
+    body
+  finally:
+    when not SingleThread:
+      release(lock[])
+
+proc simpleAtomicAdd[T: int32 | uint32 | float32](address: ptr T; value: T): T =
+  ## Add under an address-striped CPU lock and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    when T is int32:
+      address[] = result +% value
+    else:
+      address[] = result + value
+
+proc simpleAtomicSub[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Subtract with integer wraparound and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    when T is int32:
+      address[] = result -% value
+    else:
+      address[] = result - value
+
+proc simpleAtomicExch[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Exchange under the address lock and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    address[] = value
+
+proc simpleAtomicCAS[T: int32 | uint32](address: ptr T; compare, value: T): T =
+  ## Replace matching integer bits and return the observed value on either outcome.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    if result == compare:
+      address[] = value
+
+proc simpleAtomicMin[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Apply a signed or unsigned minimum and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    address[] = min(result, value)
+
+proc simpleAtomicMax[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Apply a signed or unsigned maximum and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    address[] = max(result, value)
+
+proc simpleAtomicAnd[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Apply bitwise AND and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    address[] = result and value
+
+proc simpleAtomicOr[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Apply bitwise OR and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    address[] = result or value
+
+proc simpleAtomicXor[T: int32 | uint32](address: ptr T; value: T): T =
+  ## Apply bitwise XOR and return the original value.
+  withSimpleAtomic(cast[pointer](address)):
+    result = address[]
+    address[] = result xor value
+
+proc simpleThreadfence() =
+  ## Issue a CPU memory fence; address-lock atomics also provide acquire/release order.
+  fence(moSequentiallyConsistent)
 
 proc simpleAllocate(count, size: csize_t): pointer {.importc: "calloc", header: "stdlib.h".}
   ## Allocate zeroed storage whose lifetime can extend past its creating CPU worker.
@@ -221,6 +307,27 @@ proc simpleSharedMemory[T](site: static[string]): ptr T =
       slot.next = state.shared
       state.shared = slot
     result = cast[ptr T](slot.data)
+
+proc simpleDynamicSharedMemory[T](): ptr UncheckedArray[T] =
+  ## Borrow the block's single 16-byte-aligned dynamic allocation through any view.
+  when not supportsCopyMem(T):
+    {.error: "SIMPLE dynamic shared memory requires a type without managed references or destructors.".}
+  when alignof(T) > DynamicSharedAlignment:
+    {.error: "Dynamic shared memory supports element alignment up to 16 bytes.".}
+  let state = currentSimpleBlock
+  if state == nil:
+    raise newException(ValueError, "Dynamic shared memory requires an active SIMPLE block.")
+  if state.dynamicBytes < sizeof(T):
+    raise newException(ValueError, "sharedMemBytes is smaller than one dynamic shared element.")
+  withSimpleBlock(state):
+    if state.dynamicAllocation == nil:
+      state.dynamicAllocation = simpleAllocate(1,
+        csize_t(state.dynamicBytes + DynamicSharedAlignment - 1))
+      if state.dynamicAllocation == nil:
+        raise newException(OutOfMemDefect, "Unable to allocate SIMPLE dynamic shared memory.")
+      state.dynamicData = cast[pointer]((cast[uint](state.dynamicAllocation) +
+        uint(DynamicSharedAlignment - 1)) and not uint(DynamicSharedAlignment - 1))
+    result = cast[ptr UncheckedArray[T]](state.dynamicData)
 
 proc describeFailure(error: ref Exception): SimpleFailure =
   ## Keep ORC-managed exception graphs on their worker and transfer diagnostic values.
@@ -443,12 +550,14 @@ when not SingleThread:
 
   addExitProc(quitSimpleWorkers)
 
-template simpleLaunchKernel(fn: untyped; gridDimArg, blockDimArg: Dim3; args: tuple) =
+template simpleLaunchKernel(fn: untyped; gridDimArg, blockDimArg: Dim3; args: tuple;
+                            dynamicBytesArg: uint32) =
   withSimpleLaunch:
     let
       launchGrid = gridDimArg
       launchBlock = blockDimArg
       launchArgs = args
+      launchDynamicBytes = int(dynamicBytesArg)
       totalBlocks = int(launchGrid.x * launchGrid.y * launchGrid.z)
       lanesPerBlock = int(launchBlock.x * launchBlock.y * launchBlock.z)
       totalLanes = totalBlocks * lanesPerBlock
@@ -457,6 +566,7 @@ template simpleLaunchKernel(fn: untyped; gridDimArg, blockDimArg: Dim3; args: tu
         allocShared0(totalBlocks * sizeof(SimpleBlockState)))
     for index in 0 ..< totalBlocks:
       states[index].laneCount = lanesPerBlock
+      states[index].dynamicBytes = launchDynamicBytes
       when not SingleThread:
         initLock(states[index].lock)
 
@@ -528,6 +638,7 @@ template simpleLaunchKernel(fn: untyped; gridDimArg, blockDimArg: Dim3; args: tu
           simpleRelease(slot.allocation)
           simpleRelease(slot)
           slot = next
+        simpleRelease(states[index].dynamicAllocation)
         when not SingleThread:
           deinitLock(states[index].lock)
       deallocShared(states)
