@@ -2,7 +2,7 @@ import
   std/unittest,
   hippo
 
-when HippoRuntime in ["HIP", "HIP_CPU", "CUDA"]:
+when HippoRuntime in ["HIP", "HIP_CPU", "CUDA", "SIMPLE"]:
   type
     HashEntry = object
       key: uint32
@@ -202,7 +202,3 @@ when HippoRuntime in ["HIP", "HIP_CPU", "CUDA"]:
     test "empty input and partial blocks retain exactly the supplied entries":
       for count in [0, 1, ThreadsPerBlock + 3]:
         checkHashTable(MaxBlocks, 32, count)
-else:
-  suite "Appendix A: Advanced Atomics":
-    test "SIMPLE atomic locking is deferred":
-      skip()

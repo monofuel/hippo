@@ -438,9 +438,13 @@ proc shflXor*(val: cint, laneMask: cint): cint {.header: "hip/hip_runtime.h",
   ## Warp shuffle xor for int32: read the lane whose id is `lane xor laneMask`.
 
 when defined(HIP_CPU_RUNTIME):
-  proc dynamicSharedPtr*(): pointer {.header: "hip/hip_runtime.h",
-      importcpp: "({ HIP_DYNAMIC_SHARED(char, __hippo_dyn_smem); (void*)__hippo_dyn_smem; })", nodecl.}
-    ## Base pointer of the dynamic shared memory block for the current HIP-CPU tile.
+  {.emit: "#include <hip/hip_runtime.h>".}
+  proc dynamicSharedPtr*(): pointer {.noinline, stackTrace: off.} =
+    ## Use one HIP-CPU declaration so every call site borrows the same tile buffer.
+    {.emit: """
+      HIP_DYNAMIC_SHARED(char, __hippo_dyn_smem);
+      `result` = static_cast<void*>(__hippo_dyn_smem);
+    """.}
 else:
   proc dynamicSharedPtr*(): pointer {.header: "hip/hip_runtime.h",
       importcpp: "({ extern __shared__ __align__(16) char __hippo_dyn_smem[]; (void*)__hippo_dyn_smem; })", nodecl.}

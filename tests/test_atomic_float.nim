@@ -1,7 +1,6 @@
 import
   std/unittest,
-  hippo,
-  ./utils
+  hippo
 
 const
   BlocksPerGrid = 256'u32
@@ -13,7 +12,7 @@ proc atomicAddFloatKernel(total: ptr[float32]) {.hippoGlobal.} =
   discard hippoAtomicAdd(total, 1.0'f32)
 
 suite "atomic float":
-  testSkipPlatforms "atomic add float32 with contention", "SIMPLE":
+  test "atomic add float32 with contention":
     var hostTotal = 0.0'f32
     let devTotal = hippoMalloc(sizeof(float32))
 

@@ -1,7 +1,6 @@
 import
   std/unittest,
-  hippo,
-  ./utils
+  hippo
 
 const
   ThreadsPerBlock = 128'u32
@@ -36,7 +35,7 @@ proc atomicOpsKernel(signedData: ptr[int32], unsignedData: ptr[uint32]) {.hippoG
     sArr[5] = hippoAtomicExch(addr sArr[4], -7'i32)
 
 suite "atomics":
-  testSkipPlatforms "atomic add with contention", "SIMPLE":
+  test "atomic add with contention":
     var hostCounter = int32(0)
     var devCounter = hippoMalloc(sizeof(int32))
 
@@ -51,7 +50,7 @@ suite "atomics":
 
     check hostCounter == TotalThreads * IncrementsPerThread
 
-  testSkipPlatforms "atomic sub min max cas exch and bitwise", "SIMPLE":
+  test "atomic sub min max cas exch and bitwise":
     var signedHost = [10'i32, 5'i32, 5'i32, 0'i32, 6'i32, 0'i32]
     var unsignedHost = [12'u32, 5'u32, 15'u32, 7'u32, 0'u32, 0'u32, 0'u32, 0'u32, 0'u32]
     var devSigned = hippoMalloc(sizeof(signedHost))

@@ -1,7 +1,6 @@
 import
   std/unittest,
-  hippo,
-  ./utils
+  hippo
 
 const
   NumBins = 256
@@ -30,7 +29,7 @@ proc histogramSharedKernel(buffer: ptr[uint8], size: int32, histo: ptr[uint32]) 
   discard hippoAtomicAdd(addr hist[tid], temp[tid])
 
 suite "atomics histogram shared":
-  testSkipPlatforms "hist_gpu_shared style histogram", "SIMPLE":
+  test "hist_gpu_shared style histogram":
     var hostBuffer = newSeq[uint8](NumElements)
     var expectedHist: array[NumBins, uint32]
     var hostHist: array[NumBins, uint32]

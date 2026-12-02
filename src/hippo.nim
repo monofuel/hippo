@@ -317,7 +317,7 @@ template hippoThreadfence*() =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipThreadfence()
   else:
-    {.error: "hippoThreadfence is unavailable on SIMPLE.".}
+    simpleThreadfence()
 
 template hippoAtomicAdd*(address: ptr[int32]; val: int32): int32 =
   ## Atomically add and return the previous value.
@@ -326,10 +326,7 @@ template hippoAtomicAdd*(address: ptr[int32]; val: int32): int32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicAdd(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicAdd(address, val)
 
 template hippoAtomicAdd*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically add and return the previous value.
@@ -338,10 +335,7 @@ template hippoAtomicAdd*(address: ptr[uint32]; val: uint32): uint32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicAdd(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicAdd(address, val)
 
 template hippoAtomicAdd*(address: ptr[float32]; val: float32): float32 =
   ## Atomically add a float32 and return the previous value.
@@ -350,10 +344,7 @@ template hippoAtomicAdd*(address: ptr[float32]; val: float32): float32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicAdd(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicAdd(address, val)
 
 template hippoAtomicSub*(address: ptr[int32]; val: int32): int32 =
   ## Atomically subtract and return the previous value.
@@ -362,10 +353,7 @@ template hippoAtomicSub*(address: ptr[int32]; val: int32): int32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicSub(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicSub(address, val)
 
 template hippoAtomicSub*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically subtract and return the previous value.
@@ -374,10 +362,7 @@ template hippoAtomicSub*(address: ptr[uint32]; val: uint32): uint32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicSub(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicSub(address, val)
 
 template hippoAtomicExch*(address: ptr[int32]; val: int32): int32 =
   ## Atomically exchange and return the previous value.
@@ -386,10 +371,7 @@ template hippoAtomicExch*(address: ptr[int32]; val: int32): int32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicExch(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicExch(address, val)
 
 template hippoAtomicExch*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically exchange and return the previous value.
@@ -398,10 +380,7 @@ template hippoAtomicExch*(address: ptr[uint32]; val: uint32): uint32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicExch(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicExch(address, val)
 
 template hippoAtomicCAS*(address: ptr[int32]; compare: int32; val: int32): int32 =
   ## Atomically compare-and-swap and return the previous value.
@@ -410,10 +389,7 @@ template hippoAtomicCAS*(address: ptr[int32]; compare: int32; val: int32): int32
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicCAS(address, compare, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicCAS(address, compare, val)
 
 template hippoAtomicCAS*(address: ptr[uint32]; compare: uint32; val: uint32): uint32 =
   ## Atomically compare-and-swap and return the previous value.
@@ -422,58 +398,62 @@ template hippoAtomicCAS*(address: ptr[uint32]; compare: uint32; val: uint32): ui
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicCAS(address, compare, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicCAS(address, compare, val)
+
+when HippoRuntime == "HIP_CPU":
+  proc hippoCpuAtomicExtremum[T: int32 | uint32](address: ptr T; value: T;
+                                               minimum: static[bool]): T {.inline.} =
+    ## Preserve old-value returns despite HIP-CPU's min/max fallback returning new values.
+    result = hipAtomicCAS(address, T(0), T(0))
+    while (if minimum: value < result else: value > result):
+      let observed = hipAtomicCAS(address, result, value)
+      if observed == result:
+        return
+      result = observed
 
 template hippoAtomicMin*(address: ptr[int32]; val: int32): int32 =
   ## Atomically update with min and return the previous value.
   when HippoRuntime == "CUDA":
     cudaAtomicMin(address, val)
-  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+  elif HippoRuntime == "HIP_CPU":
+    hippoCpuAtomicExtremum(address, val, true)
+  elif HippoRuntime == "HIP":
     hipAtomicMin(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicMin(address, val)
 
 template hippoAtomicMin*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically update with min and return the previous value.
   when HippoRuntime == "CUDA":
     cudaAtomicMin(address, val)
-  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+  elif HippoRuntime == "HIP_CPU":
+    hippoCpuAtomicExtremum(address, val, true)
+  elif HippoRuntime == "HIP":
     hipAtomicMin(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicMin(address, val)
 
 template hippoAtomicMax*(address: ptr[int32]; val: int32): int32 =
   ## Atomically update with max and return the previous value.
   when HippoRuntime == "CUDA":
     cudaAtomicMax(address, val)
-  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+  elif HippoRuntime == "HIP_CPU":
+    hippoCpuAtomicExtremum(address, val, false)
+  elif HippoRuntime == "HIP":
     hipAtomicMax(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicMax(address, val)
 
 template hippoAtomicMax*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically update with max and return the previous value.
   when HippoRuntime == "CUDA":
     cudaAtomicMax(address, val)
-  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+  elif HippoRuntime == "HIP_CPU":
+    hippoCpuAtomicExtremum(address, val, false)
+  elif HippoRuntime == "HIP":
     hipAtomicMax(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicMax(address, val)
 
 template hippoAtomicAnd*(address: ptr[int32]; val: int32): int32 =
   ## Atomically AND and return the previous value.
@@ -482,10 +462,7 @@ template hippoAtomicAnd*(address: ptr[int32]; val: int32): int32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicAnd(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicAnd(address, val)
 
 template hippoAtomicAnd*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically AND and return the previous value.
@@ -494,10 +471,7 @@ template hippoAtomicAnd*(address: ptr[uint32]; val: uint32): uint32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicAnd(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicAnd(address, val)
 
 template hippoAtomicOr*(address: ptr[int32]; val: int32): int32 =
   ## Atomically OR and return the previous value.
@@ -506,10 +480,7 @@ template hippoAtomicOr*(address: ptr[int32]; val: int32): int32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicOr(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicOr(address, val)
 
 template hippoAtomicOr*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically OR and return the previous value.
@@ -518,10 +489,7 @@ template hippoAtomicOr*(address: ptr[uint32]; val: uint32): uint32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicOr(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicOr(address, val)
 
 template hippoAtomicXor*(address: ptr[int32]; val: int32): int32 =
   ## Atomically XOR and return the previous value.
@@ -530,10 +498,7 @@ template hippoAtomicXor*(address: ptr[int32]; val: int32): int32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicXor(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicXor(address, val)
 
 template hippoAtomicXor*(address: ptr[uint32]; val: uint32): uint32 =
   ## Atomically XOR and return the previous value.
@@ -542,10 +507,7 @@ template hippoAtomicXor*(address: ptr[uint32]; val: uint32): uint32 =
   elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     hipAtomicXor(address, val)
   else:
-    (block:
-      raise newException(Exception, "Atomics are not implemented for SIMPLE backend.")
-      default(type(val))
-    )
+    simpleAtomicXor(address, val)
 
 # Page-locked Host Memory
 const
@@ -832,7 +794,7 @@ template hippoLaunchKernel*(
       stream
     )
   elif HippoRuntime == "SIMPLE":
-    simpleLaunchKernel(kernel, gridDim, blockDim, args)
+    simpleLaunchKernel(kernel, gridDim, blockDim, args, sharedMemBytes)
   else:
     raise newException(Exception, &"Unknown runtime: {HippoRuntime}")
 
@@ -860,7 +822,7 @@ template hippoLaunchCooperative*(
       cast[ptr pointer](addr kernelArgs[0]),
       sharedMemBytes.csize_t, stream))
   elif HippoRuntime == "SIMPLE":
-    simpleLaunchKernel(kernel, gridDim, blockDim, args)
+    simpleLaunchKernel(kernel, gridDim, blockDim, args, sharedMemBytes)
   else:
     {.error: "hippoLaunchCooperative not yet implemented for " & HippoRuntime & "/" & HipPlatform.}
 
@@ -1291,8 +1253,9 @@ const HippoWarpSize* = WarpSize
 template hippoDynamicShared*(T: typedesc): ptr UncheckedArray[T] =
   ## Access the kernel dynamic shared memory block as an `UncheckedArray[T]`.
   ## The size is the `sharedMemBytes` argument given to `hippoLaunchKernel`.
+  ## The base is 16-byte aligned; SIMPLE views require unmanaged element types.
   when HippoRuntime == "SIMPLE":
-    {.error: "hippoDynamicShared is not supported on the SIMPLE backend.".}
+    simpleDynamicSharedMemory[T]()
   else:
     cast[ptr UncheckedArray[T]](dynamicSharedPtr())
 
