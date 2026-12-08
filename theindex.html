@@ -355,6 +355,14 @@
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc hipHostGetDevicePointer(device: ptr pointer; host: pointer; flags: cuint): hipError_t" href="hippo.html#hipHostGetDevicePointer%2Cptr.pointer%2Cpointer%2Ccuint">hippo: proc hipHostGetDevicePointer(device: ptr pointer; host: pointer; flags: cuint): hipError_t</a></li>
           </ul></dd>
+<dt><a name="hipHostRegister" href="#hipHostRegister"><span>hipHostRegister:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: proc hipHostRegister(hostPtr: pointer; sizeBytes: csize_t; flags: cuint): hipError_t" href="hippo.html#hipHostRegister%2Cpointer%2Ccsize_t%2Ccuint">hippo: proc hipHostRegister(hostPtr: pointer; sizeBytes: csize_t; flags: cuint): hipError_t</a></li>
+          </ul></dd>
+<dt><a name="hipHostUnregister" href="#hipHostUnregister"><span>hipHostUnregister:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: proc hipHostUnregister(hostPtr: pointer): hipError_t" href="hippo.html#hipHostUnregister%2Cpointer">hippo: proc hipHostUnregister(hostPtr: pointer): hipError_t</a></li>
+          </ul></dd>
 <dt><a name="hipLaunchCooperativeKernel" href="#hipLaunchCooperativeKernel"><span>hipLaunchCooperativeKernel:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc hipLaunchCooperativeKernel(function_address: pointer; gridDim: Dim3;
@@ -739,6 +747,32 @@
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc hippoHostGetDevicePointer(host: pointer): pointer" href="hippo.html#hippoHostGetDevicePointer%2Cpointer">hippo: proc hippoHostGetDevicePointer(host: pointer): pointer</a></li>
           </ul></dd>
+<dt><a name="hippoHostRegister" href="#hippoHostRegister"><span>hippoHostRegister:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: proc hippoHostRegister(host: pointer; size: int;
+                  flags: uint32 = HippoHostRegisterMapped)" href="hippo.html#hippoHostRegister%2Cpointer%2Cint%2Cuint32">hippo: proc hippoHostRegister(host: pointer; size: int;
+                  flags: uint32 = HippoHostRegisterMapped)</a></li>
+          </ul></dd>
+<dt><a name="HippoHostRegisterDefault" href="#HippoHostRegisterDefault"><span>HippoHostRegisterDefault:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: const HippoHostRegisterDefault" href="hippo.html#HippoHostRegisterDefault">hippo: const HippoHostRegisterDefault</a></li>
+          </ul></dd>
+<dt><a name="HippoHostRegisterMapped" href="#HippoHostRegisterMapped"><span>HippoHostRegisterMapped:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: const HippoHostRegisterMapped" href="hippo.html#HippoHostRegisterMapped">hippo: const HippoHostRegisterMapped</a></li>
+          </ul></dd>
+<dt><a name="HippoHostRegisterPortable" href="#HippoHostRegisterPortable"><span>HippoHostRegisterPortable:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: const HippoHostRegisterPortable" href="hippo.html#HippoHostRegisterPortable">hippo: const HippoHostRegisterPortable</a></li>
+          </ul></dd>
+<dt><a name="HippoHostRegisterReadOnly" href="#HippoHostRegisterReadOnly"><span>HippoHostRegisterReadOnly:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: const HippoHostRegisterReadOnly" href="hippo.html#HippoHostRegisterReadOnly">hippo: const HippoHostRegisterReadOnly</a></li>
+          </ul></dd>
+<dt><a name="hippoHostUnregister" href="#hippoHostUnregister"><span>hippoHostUnregister:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: proc hippoHostUnregister(host: pointer)" href="hippo.html#hippoHostUnregister%2Cpointer">hippo: proc hippoHostUnregister(host: pointer)</a></li>
+          </ul></dd>
 <dt><a name="hippoLaunchCooperative" href="#hippoLaunchCooperative"><span>hippoLaunchCooperative:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: template hippoLaunchCooperative(kernel: untyped; gridDim: Dim3 = newDim3(1, 1, 1);
@@ -763,9 +797,17 @@
                   stream: HippoStream = nil; ## Which device stream to run under (defaults to null)
                   args: untyped)</a></li>
           </ul></dd>
+<dt><a name="hippoLoadF32x4" href="#hippoLoadF32x4"><span>hippoLoadF32x4:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: template hippoLoadF32x4(p: ptr cfloat; x0, x1, x2, x3: var cfloat)" href="hippo.html#hippoLoadF32x4.t%2Cptr.cfloat%2Ccfloat%2Ccfloat%2Ccfloat%2Ccfloat">hippo: template hippoLoadF32x4(p: ptr cfloat; x0, x1, x2, x3: var cfloat)</a></li>
+          </ul></dd>
 <dt><a name="hippoLoadU32" href="#hippoLoadU32"><span>hippoLoadU32:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: template hippoLoadU32(p: ptr uint8): uint32" href="hippo.html#hippoLoadU32.t%2Cptr.uint8">hippo: template hippoLoadU32(p: ptr uint8): uint32</a></li>
+          </ul></dd>
+<dt><a name="hippoLoadU64" href="#hippoLoadU64"><span>hippoLoadU64:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: template hippoLoadU64(p: ptr uint8): uint64" href="hippo.html#hippoLoadU64.t%2Cptr.uint8">hippo: template hippoLoadU64(p: ptr uint8): uint64</a></li>
           </ul></dd>
 <dt><a name="hippoLog" href="#hippoLog"><span>hippoLog:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1045,9 +1087,17 @@
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc hipThreadfence()" href="hippo.html#hipThreadfence">hippo: proc hipThreadfence()</a></li>
           </ul></dd>
+<dt><a name="loadF32x4" href="#loadF32x4"><span>loadF32x4:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: proc loadF32x4(p: ptr cfloat; x0, x1, x2, x3: var cfloat)" href="hippo.html#loadF32x4%2Cptr.cfloat%2Ccfloat%2Ccfloat%2Ccfloat%2Ccfloat">hippo: proc loadF32x4(p: ptr cfloat; x0, x1, x2, x3: var cfloat)</a></li>
+          </ul></dd>
 <dt><a name="loadU32" href="#loadU32"><span>loadU32:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc loadU32(p: ptr uint8): uint32" href="hippo.html#loadU32%2Cptr.uint8">hippo: proc loadU32(p: ptr uint8): uint32</a></li>
+          </ul></dd>
+<dt><a name="loadU64" href="#loadU64"><span>loadU64:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo: proc loadU64(p: ptr uint8): uint64" href="hippo.html#loadU64%2Cptr.uint8">hippo: proc loadU64(p: ptr uint8): uint64</a></li>
           </ul></dd>
 <dt><a name="log" href="#log"><span>log:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1207,7 +1257,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-06 23:17:08 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-08 19:55:20 UTC</small>
       </div>
     </div>
   </div>
