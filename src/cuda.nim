@@ -202,6 +202,12 @@ proc cudaFreeHost*(p: pointer): cudaError_t {.
 proc cudaHostGetDevicePointer*(device: ptr pointer; host: pointer; flags: cuint): cudaError_t {.
   header: "cuda_runtime.h", importcpp: "cudaHostGetDevicePointer(@)".}
   ## Borrow the current device's alias of mapped host memory.
+proc cudaHostRegister*(hostPtr: pointer; sizeBytes: csize_t; flags: cuint): cudaError_t {.
+  header: "cuda_runtime.h", importcpp: "cudaHostRegister(@)".}
+  ## Pin and optionally map an existing host memory range into GPU address space.
+proc cudaHostUnregister*(hostPtr: pointer): cudaError_t {.
+  header: "cuda_runtime.h", importcpp: "cudaHostUnregister(@)".}
+  ## Unregister a previously registered host memory range.
 
 # Events for Timing
 type cudaEvent_t* {.importcpp: "cudaEvent_t", header: "cuda_runtime.h".} = pointer
@@ -312,6 +318,12 @@ proc floatToHalf*(f: cfloat): uint16 {.header: "cuda_fp16.h",
 proc loadU32*(p: ptr uint8): uint32 {.header: "cuda_runtime.h",
     importcpp: "[&]{ unsigned int v; __builtin_memcpy(&v, #, 4); return v; }()".}
   ## Safe uint32 load from a byte pointer (avoids strict aliasing violations).
+proc loadU64*(p: ptr uint8): uint64 {.header: "cuda_runtime.h",
+    importcpp: "[&]{ unsigned long long v; __builtin_memcpy(&v, #, 8); return v; }()".}
+  ## Safe uint64 load from a byte pointer (avoids strict aliasing violations).
+proc loadF32x4*(p: ptr cfloat; x0, x1, x2, x3: var cfloat) {.header: "cuda_runtime.h",
+    importcpp: "{ float4 _v; __builtin_memcpy(&_v, #, 16); # = _v.x; # = _v.y; # = _v.z; # = _v.w; }".}
+  ## Safe 128-bit vectorized load of 4 consecutive float32 values.
 
 # Warp shuffle intrinsics
 proc shflDown*(val: cfloat, delta: cint): cfloat {.header: "cuda_runtime.h",

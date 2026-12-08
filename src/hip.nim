@@ -267,6 +267,22 @@ proc hipHostGetDevicePointer*(device: ptr pointer; host: pointer;
                               flags: cuint): hipError_t {.
   header: "hip/hip_runtime.h", importcpp: "hipHostGetDevicePointer(@)".}
   ## Obtain the current device's borrowed alias of an allocation of mapped host memory.
+when defined(HIP_CPU_RUNTIME):
+  proc hipHostRegister*(hostPtr: pointer; sizeBytes: csize_t; flags: cuint): hipError_t =
+    ## No-op on HIP-CPU where host memory is already directly addressable.
+    discard hostPtr; discard sizeBytes; discard flags
+    hipError_t(0)
+  proc hipHostUnregister*(hostPtr: pointer): hipError_t =
+    ## No-op on HIP-CPU.
+    discard hostPtr
+    hipError_t(0)
+else:
+  proc hipHostRegister*(hostPtr: pointer; sizeBytes: csize_t; flags: cuint): hipError_t {.
+    header: "hip/hip_runtime.h", importcpp: "hipHostRegister(@)".}
+    ## Pin and optionally map an existing host memory range into GPU address space.
+  proc hipHostUnregister*(hostPtr: pointer): hipError_t {.
+    header: "hip/hip_runtime.h", importcpp: "hipHostUnregister(@)".}
+    ## Unregister a previously registered host memory range.
 
 # Events for Timing
 type hipEvent_t* {.importcpp: "hipEvent_t", header: "hip/hip_runtime.h".} = pointer
@@ -396,6 +412,12 @@ proc floatToHalf*(f: cfloat): uint16 {.header: "hip/hip_fp16.h",
 proc loadU32*(p: ptr uint8): uint32 {.header: "hip/hip_runtime.h",
     importcpp: "[&]{ unsigned int v; __builtin_memcpy(&v, #, 4); return v; }()".}
   ## Safe uint32 load from a byte pointer (avoids strict aliasing violations).
+proc loadU64*(p: ptr uint8): uint64 {.header: "hip/hip_runtime.h",
+    importcpp: "[&]{ unsigned long long v; __builtin_memcpy(&v, #, 8); return v; }()".}
+  ## Safe uint64 load from a byte pointer (avoids strict aliasing violations).
+proc loadF32x4*(p: ptr cfloat; x0, x1, x2, x3: var cfloat) {.header: "hip/hip_runtime.h",
+    importcpp: "{ float4 _v; __builtin_memcpy(&_v, #, 16); # = _v.x; # = _v.y; # = _v.z; # = _v.w; }".}
+  ## Safe 128-bit vectorized load of 4 consecutive float32 values.
 
 # Warp shuffle intrinsics
 const
