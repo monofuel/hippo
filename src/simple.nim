@@ -717,6 +717,18 @@ proc loadU32*(p: ptr uint8): uint32 =
   ## Safe uint32 load from a byte pointer.
   copyMem(addr result, p, 4)
 
+proc loadU64*(p: ptr uint8): uint64 =
+  ## Safe uint64 load from a byte pointer.
+  copyMem(addr result, p, 8)
+
+proc loadF32x4*(p: ptr cfloat; x0, x1, x2, x3: var cfloat) =
+  ## Safe load of 4 consecutive float32 values.
+  let arr = cast[ptr UncheckedArray[cfloat]](p)
+  x0 = arr[0]
+  x1 = arr[1]
+  x2 = arr[2]
+  x3 = arr[3]
+
 # Math functions matching HIP/CUDA interface
 # Single-precision floating-point math functions
 template sinf*(x: cfloat): cfloat =

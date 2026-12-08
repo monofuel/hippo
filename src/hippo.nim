@@ -530,14 +530,41 @@ template hippoHostAlloc*(size: int; flags: uint32 = HippoHostAllocDefault): poin
     hostPtr = alloc(size)
   hostPtr
 
-when HippoRuntime in ["HIP", "HIP_CPU", "CUDA"]:
-  proc hippoHostGetDevicePointer*(host: pointer): pointer =
-    ## Borrow the current device's alias of mapped host memory, without copying it.
-    ## The host allocation must outlive all kernel accesses; do not free this alias.
-    when HippoRuntime == "CUDA":
-      handleError(cudaHostGetDevicePointer(addr result, host, 0))
-    else:
-      handleError(hipHostGetDevicePointer(addr result, host, 0))
+const
+  HippoHostRegisterDefault* = 0'u32
+  HippoHostRegisterPortable* = 1'u32
+  HippoHostRegisterMapped* = 2'u32
+  HippoHostRegisterReadOnly* = 8'u32
+
+proc hippoHostRegister*(host: pointer; size: int;
+                        flags: uint32 = HippoHostRegisterMapped) =
+  ## Pin and optionally map an existing host memory range into device address space.
+  ## No-op on SIMPLE where host memory is already directly addressable.
+  when HippoRuntime == "CUDA":
+    handleError(cudaHostRegister(host, size.csize_t, flags.cuint))
+  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+    handleError(hipHostRegister(host, size.csize_t, flags.cuint))
+  else:
+    discard host; discard size; discard flags
+
+proc hippoHostUnregister*(host: pointer) =
+  ## Unregister a host memory range previously registered with hippoHostRegister.
+  when HippoRuntime == "CUDA":
+    handleError(cudaHostUnregister(host))
+  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+    handleError(hipHostUnregister(host))
+  else:
+    discard host
+
+proc hippoHostGetDevicePointer*(host: pointer): pointer =
+  ## Borrow the current device's alias of mapped host memory, without copying it.
+  ## The host allocation must outlive all kernel accesses; do not free this alias.
+  when HippoRuntime == "CUDA":
+    handleError(cudaHostGetDevicePointer(addr result, host, 0))
+  elif HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
+    handleError(hipHostGetDevicePointer(addr result, host, 0))
+  else:
+    result = host
 
 template hippoHostFree*(p: pointer) =
   ## Free page-locked host memory.
@@ -1349,6 +1376,14 @@ template hippoLoadU32*(p: ptr uint8): uint32 =
   ## Safe uint32 load from a byte pointer using __builtin_memcpy.
   ## Avoids strict aliasing violations that break cast[ptr uint32] on HIP/CUDA.
   loadU32(p)
+
+template hippoLoadU64*(p: ptr uint8): uint64 =
+  ## Safe uint64 load from a byte pointer using __builtin_memcpy.
+  loadU64(p)
+
+template hippoLoadF32x4*(p: ptr cfloat; x0, x1, x2, x3: var cfloat) =
+  ## Safe 128-bit vectorized load of 4 consecutive float32 values.
+  loadF32x4(p, x0, x1, x2, x3)
 
 template hippoVsubss4*(a, b: cint): cint =
   ## Packed int8×4 saturated subtract: result[i] = clamp(a[i] - b[i], -128, 127)
