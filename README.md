@@ -106,6 +106,8 @@ NVCC_PREPEND_FLAGS="-arch=sm_86" nim cpp -r --cc:nvcc examples/vector_sum_cuda.n
 
 - `-d:HippoRuntime=HIP` (default) (requires hipcc)
   - If you want to build HIP for nvidia, you might need to set the environment variable `HIP_PLATFORM=nvidia` as well
+  - For experimental OpenCL support, use chipStar's `hipcc` with `HIP_PLATFORM=spirv`.
+    `nix develop .#chipstar` sets this up and defaults to PoCL.
 - `-d:HippoRuntime=HIP_CPU` for cpu-only usage (does not require hipcc)
   - you must pull the HIP-CPU submodule to use this feature
 - `-d:HippoRuntime=CUDA` (requires nvcc)
@@ -144,5 +146,5 @@ NVCC_PREPEND_FLAGS="-arch=sm_86" nim cpp -r --cc:nvcc examples/vector_sum_cuda.n
 
 ## Stretch goals
 
-- [ ] Test with [chipStar](https://github.com/CHIP-SPV/chipStar) verify it can run with openCL
+- [x] Verify that [chipStar](https://github.com/CHIP-SPV/chipStar) can run with OpenCL
 - [ ] Figure out some way to get this to work with WEBGPU
