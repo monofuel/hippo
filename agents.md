@@ -76,8 +76,8 @@ This approach ensures full stack traces in CI environments and makes debugging s
 
 ## Tests
 
-- you can use `nim check` to verify files compile, eg: `nim check src/racha_fixer.nim`
-  - nim check does not return any text on success.
+- Run `nim check --backend:cpp src/hippo.nim` from the repository root to check the Nim code.
+  - Use `--backend:cpp` when checking HIP, CUDA, or HIP-CPU code.
 
 - you can run unit tests with `nimble test`
 - make sure to run unit tests! they should always pass.
