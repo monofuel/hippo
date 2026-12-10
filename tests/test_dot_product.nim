@@ -1,4 +1,7 @@
-import hippo, std/[unittest, strformat]
+import
+  hippo,
+  std/[unittest, strformat],
+  ./utils
 
 const 
   N = 33 * 1024
@@ -78,5 +81,6 @@ suite "dot product":
 
     proc sum_squares(x: float64): float64 =
       result = x * (x + 1) * (2 * x + 1) / 6
-    
-    echo fmt"Does GPU value {c:e} = {2 * sum_squares((N - 1)):e}?"
+
+    let expected = 2 * sum_squares((N - 1).float)
+    assertAlmostEqual(c, expected)

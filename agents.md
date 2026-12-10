@@ -15,6 +15,8 @@
   - `nimble test_amd` will run the tests on AMD with HIP.
   - `nimble test_cuda` will run tests for NVIDIA with CUDA.
 
+- tests sometimes take a long time to compile and run all of them. please use a large timeout (eg: 10 minutes) when running tests.
+
 ## Nix Flakes
 
 - there is a `flake.nix` for setting up the basic dev environment.
@@ -37,6 +39,7 @@ nix develop .#all      # Everything combined, useful to run HIP targetting NVIDI
 - when using hip, hip platform detection ("amd" or "nvidia") may not work as expected if it cannot find a compiler, or if both compilers are present. You can set `HIP_PLATFORM` on the environment to force one or the other at compile time.
 
 - the HIP-CPU backend requires libtbb to be installed, this can be picky on certain distros.
+- on NixOS, `hipcc` may not find the ROCm device bitcode and fails with `cannot find ROCm device library`. pass `--passC:"--rocm-device-lib-path=<rocm-device-libs>/amdgcn/bitcode"` or enter `nix develop .#amd`.
 - the GPU compilers (hipcc, nvcc) can sometimes give lots of warnings about the cpp code that Nim produces, but this is mostly OK.
 - all Hippo backends require you to compile with `nim cpp`. the only exception is the SIMPLE backend, which can compile with either `nim c` or `nim cpp`. it can even work with threads disabled, in which case it will fall back to single thread execution.
 
@@ -73,10 +76,8 @@ This approach ensures full stack traces in CI environments and makes debugging s
 
 ## Tests
 
-- you can use `nim check` to verify that files compile.
-  - For Hippo you **must** use the C++ backend otherwise the CUDA/HIP bindings will not be analysed. Add `-b:cpp` (or the long form `--backend:cpp`).
-    - Example: `nim check -b:cpp src/hippo.nim`
-  - `nim check` prints nothing on success.
+- Run `nim check --backend:cpp src/hippo.nim` from the repository root to check the Nim code.
+  - Use `--backend:cpp` when checking HIP, CUDA, or HIP-CPU code.
 
 - you can run unit tests with `nimble test`
 - make sure to run unit tests! they should always pass.
@@ -85,6 +86,9 @@ This approach ensures full stack traces in CI environments and makes debugging s
 - benchmark is at ./tests/bench_fraggy.nim
 
 - do not `echo` in tests, they should not log anything when successful
+- calling `skip()` does NOT stop execution of the test. it just marks it as skipped but continues to run.
+- if a test should be skipped, use `testSkipPlatforms` to skip it on the appropriate platforms, from tests/utils.nim.
+
 ## CI
 
 - CI is ran on github and on gitea

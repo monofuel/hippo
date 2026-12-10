@@ -46,10 +46,6 @@ proc add(a,b: int; c: ptr[int]): {.hippoGlobal.} =
 
 ## Notes
 
-- work in progress!
-- very basic kernels work that use block/thread indices
-- shared memory works
-
 - there are examples for several different targets in the examples directory.
 - building for HIP requires that `hipcc` is in your PATH
 - [vector_sum_cuda.nims](examples/vector_sum_hippo.nims) example .nims for building with hipcc
@@ -91,6 +87,16 @@ proc add(a,b: int; c: ptr[int]): {.hippoGlobal.} =
 
 - If you want to build for CPU with `-d:"HippoRuntime:HIP_CPU"`, you must have intel tbb libraries installed. `yum install -y tbb-devel`
 
+### NVIDIA A10G Notes
+
+- On NVIDIA A10G (`sm_86`), set `NVCC_PREPEND_FLAGS="-arch=sm_86"` when compiling with `--cc:nvcc`.
+- This avoids PTX/runtime mismatches from nvcc defaults on newer CUDA toolchains.
+- Example:
+
+```bash
+NVCC_PREPEND_FLAGS="-arch=sm_86" nim cpp -r --cc:nvcc examples/vector_sum_cuda.nim
+```
+
 ### Required flags for HIP
 
 - You must compile with nim cpp for c++
@@ -100,6 +106,8 @@ proc add(a,b: int; c: ptr[int]): {.hippoGlobal.} =
 
 - `-d:HippoRuntime=HIP` (default) (requires hipcc)
   - If you want to build HIP for nvidia, you might need to set the environment variable `HIP_PLATFORM=nvidia` as well
+  - For experimental OpenCL support, use chipStar's `hipcc` with `HIP_PLATFORM=spirv`.
+    `nix develop .#chipstar` sets this up and defaults to PoCL.
 - `-d:HippoRuntime=HIP_CPU` for cpu-only usage (does not require hipcc)
   - you must pull the HIP-CPU submodule to use this feature
 - `-d:HippoRuntime=CUDA` (requires nvcc)
@@ -124,19 +132,19 @@ proc add(a,b: int; c: ptr[int]): {.hippoGlobal.} =
 - [x] setup automated testing with hip-cpu
 - [x] support `__shared__` w/ a dot product test
 - [x] add pictures to project
-- [ ] Ensure that every example from the book "CUDA by Example" can be run with this library
+- [x] Ensure that every example from the book "CUDA by Example" can be run with this library
   - [x] chapter 4 vector + julia set
   - [x] chapter 5 shared memory + thread syncing dot product
-  - [ ] chapter 6 constant memory + events
-  - [ ] chapter 7 texture memory (this API changed in recent cuda, might skip)
-  - [ ] chapter 8 graphics interoperability with [boxy](https://github.com/treeform/boxy/blob/master/examples/basic_glut.nim)
-  - [ ] chapter 9 atomics
-  - [ ] chapter 10 streams
-  - [ ] chapter 11 multi-gpu
-  - [ ] Advanced Atomics
-- [ ] setup CI runners for both nvidia & amd GPUs for testing binaries
+  - [x] chapter 6 constant memory + events
+  - [x] chapter 7 texture memory (HIP, HIP-CPU and CUDA)
+  - [x] chapter 8 graphics interoperability (AMD HIP/OpenGL; HIP-CPU host mapping; CUDA native validation deferred)
+  - [x] chapter 9 atomics
+  - [x] chapter 10 streams
+  - [x] chapter 11 multi-gpu (AMD HIP; single-device tests also cover HIP-CPU and CUDA; NVIDIA multi-GPU validation deferred)
+  - [x] Advanced Atomics (Appendix A.1/A.2 tested on HIP, HIP-CPU and CUDA;
+    SIMPLE deferred)
 
 ## Stretch goals
 
-- [ ] Test with [chipStar](https://github.com/CHIP-SPV/chipStar) verify it can run with openCL
+- [x] Verify that [chipStar](https://github.com/CHIP-SPV/chipStar) can run with OpenCL
 - [ ] Figure out some way to get this to work with WEBGPU

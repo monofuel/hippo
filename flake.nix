@@ -12,153 +12,83 @@
         inherit system;
         config.allowUnfree = true;
       };
+      guiInputs = with pkgs; [
+        libGL libGLU mesa libx11 libxext libxcursor libxrandr libxi
+      ];
+      commonInputs = guiInputs ++ (with pkgs; [ nim nim-atlas nimble tbb ]);
+      chipstar = pkgs.callPackage ./nix/chipstar.nix {};
+      # CLR supplies hipcc and its setup hook exports HIP_PATH, HIP_CLANG_PATH
+      # and HIP_DEVICE_LIB_PATH for the matching compiler and device libraries.
+      amdInputs = [ pkgs.rocmPackages.clr ];
+      amdLibraries = with pkgs.rocmPackages; [ clr rocm-runtime ];
+      cudaInputs = with pkgs; [
+        cudatoolkit cudaPackages.cuda_nvcc cudaPackages.cuda_cudart
+        linuxPackages.nvidia_x11
+      ];
+      cudaLibraries = with pkgs; [
+        cudatoolkit cudaPackages.cuda_cudart linuxPackages.nvidia_x11
+      ];
+      cudaSetup = ''
+        export CUDA_PATH=${pkgs.cudatoolkit}
+      '';
+      mkDevShell = { inputs ? [], libraries ? [], setup ? "", message }:
+        pkgs.mkShell {
+          buildInputs = commonInputs ++ inputs;
+          shellHook = ''
+            export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath (guiInputs ++ libraries)}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+            ${setup}
+            echo "${message}"
+          '';
+        };
     in
     {
+      packages.${system} = { inherit chipstar; };
+
       devShells.${system} = {
-        # Default to basic CPU-only environment
         default = self.devShells.${system}.basic;
 
-        # Unified development environment with NVIDIA/CUDA + AMD/ROCm + Basic support
-        all = pkgs.mkShell {
-          buildInputs = with pkgs; [
-            # NVIDIA/CUDA packages
-            cudatoolkit
-            cudaPackages.cuda_nvcc
-            cudaPackages.cuda_cudart
-            linuxPackages.nvidia_x11
-            
-            # AMD/ROCm packages
-            rocmPackages.clr
-            rocmPackages.hip-common
-            rocmPackages.hipcc
-            rocmPackages.rocm-device-libs
-            rocmPackages.rocm-runtime
-            
-            # OpenGL libraries
-            libGL
-            libGLU
-            mesa
-            xorg.libX11
-            xorg.libXext
-            xorg.libXrandr
-            xorg.libXi
-            
-            # Basic Nim development
-            nim
-            nim-atlas
-            nimble
-            tbb
-          ];
-
-          shellHook = ''
-            # NVIDIA/CUDA environment setup
-            export CUDA_PATH=${pkgs.cudatoolkit}
-            
-            # AMD/ROCm environment setup
-            export ROCM_PATH=${pkgs.rocmPackages.rocm-runtime}
-            export HIP_PATH=${pkgs.rocmPackages.hip-common}
-            
-            # Combined library paths
-            export LD_LIBRARY_PATH=${pkgs.cudatoolkit}/lib:${pkgs.cudaPackages.cuda_cudart}/lib:${pkgs.linuxPackages.nvidia_x11}/lib:${pkgs.rocmPackages.rocm-runtime}/lib:${pkgs.rocmPackages.hip-common}/lib:${pkgs.libGL}/lib:${pkgs.mesa}/lib:$LD_LIBRARY_PATH
-            
-            # Combined compiler flags
-            export EXTRA_CFLAGS="-I${pkgs.cudatoolkit}/include -I${pkgs.rocmPackages.hip-common}/include -I${pkgs.rocmPackages.rocm-runtime}/include"
-            export EXTRA_LDFLAGS="-L${pkgs.cudatoolkit}/lib -L${pkgs.cudaPackages.cuda_cudart}/lib -L${pkgs.linuxPackages.nvidia_x11}/lib -L${pkgs.rocmPackages.rocm-runtime}/lib -L${pkgs.rocmPackages.hip-common}/lib -L${pkgs.libGL}/lib -L${pkgs.mesa}/lib"
-            
-            echo "🚀🔥⚡ Unified development environment ready (NVIDIA/CUDA + AMD/ROCm + Basic Nim)"
-          '';
+        all = mkDevShell {
+          inputs = amdInputs ++ cudaInputs;
+          libraries = amdLibraries ++ cudaLibraries;
+          setup = cudaSetup;
+          message = "⚡ AMD HIP ${pkgs.rocmPackages.clr.version} + CUDA development environment ready";
         };
 
-        # NVIDIA/CUDA development only
-        nvidia = pkgs.mkShell {
-          buildInputs = with pkgs; [
-            cudatoolkit
-            cudaPackages.cuda_nvcc
-            cudaPackages.cuda_cudart
-            linuxPackages.nvidia_x11
-            
-            # OpenGL libraries
-            libGL
-            libGLU
-            mesa
-            xorg.libX11
-            xorg.libXext
-            xorg.libXrandr
-            xorg.libXi
-            
-            nim
-            nim-atlas
-            nimble
-            tbb
-          ];
-
-          shellHook = ''
-            export CUDA_PATH=${pkgs.cudatoolkit}
-            export LD_LIBRARY_PATH=${pkgs.cudatoolkit}/lib:${pkgs.cudaPackages.cuda_cudart}/lib:${pkgs.linuxPackages.nvidia_x11}/lib:${pkgs.libGL}/lib:${pkgs.mesa}/lib:$LD_LIBRARY_PATH
-            export EXTRA_CFLAGS="-I${pkgs.cudatoolkit}/include"
-            export EXTRA_LDFLAGS="-L${pkgs.cudatoolkit}/lib -L${pkgs.cudaPackages.cuda_cudart}/lib -L${pkgs.linuxPackages.nvidia_x11}/lib -L${pkgs.libGL}/lib -L${pkgs.mesa}/lib"
-            echo "🚀 NVIDIA/CUDA development environment ready"
-          '';
+        nvidia = mkDevShell {
+          inputs = cudaInputs;
+          libraries = cudaLibraries;
+          setup = cudaSetup;
+          message = "🚀 NVIDIA/CUDA development environment ready";
         };
 
-        # AMD/ROCm development only
-        amd = pkgs.mkShell {
-          buildInputs = with pkgs; [
-            rocmPackages.clr
-            rocmPackages.hip-common
-            rocmPackages.hipcc
-            rocmPackages.rocm-device-libs
-            rocmPackages.rocm-runtime
-            
-            # OpenGL libraries
-            libGL
-            libGLU
-            mesa
-            xorg.libX11
-            xorg.libXext
-            xorg.libXrandr
-            xorg.libXi
-            
-            nim
-            nim-atlas
-            nimble
-            tbb
-          ];
-
-          shellHook = ''
-            export HIP_PLATFORM=amd
-            export ROCM_PATH=${pkgs.rocmPackages.rocm-runtime}
-            export HIP_PATH=${pkgs.rocmPackages.hip-common}
-            export LD_LIBRARY_PATH=${pkgs.rocmPackages.rocm-runtime}/lib:${pkgs.rocmPackages.hip-common}/lib:${pkgs.libGL}/lib:${pkgs.mesa}/lib:$LD_LIBRARY_PATH
-            export EXTRA_CFLAGS="-I${pkgs.rocmPackages.hip-common}/include -I${pkgs.rocmPackages.rocm-runtime}/include"
-            export EXTRA_LDFLAGS="-L${pkgs.rocmPackages.rocm-runtime}/lib -L${pkgs.rocmPackages.hip-common}/lib -L${pkgs.libGL}/lib -L${pkgs.mesa}/lib"
-            echo "🔥 AMD/ROCm development environment ready"
-          '';
+        amd = mkDevShell {
+          inputs = amdInputs;
+          libraries = amdLibraries;
+          message = "🔥 AMD HIP ${pkgs.rocmPackages.clr.version} development environment ready";
         };
 
-        # Basic CPU-only development
-        basic = pkgs.mkShell {
-          buildInputs = with pkgs; [
-            # OpenGL libraries
-            libGL
-            libGLU
-            mesa
-            xorg.libX11
-            xorg.libXext
-            xorg.libXrandr
-            xorg.libXi
-            
-            nim
-            nim-atlas
-            nimble
-            tbb
-          ];
-
-          shellHook = ''
-            export LD_LIBRARY_PATH=${pkgs.libGL}/lib:${pkgs.mesa}/lib:$LD_LIBRARY_PATH
-            echo "⚡ Basic Nim development environment ready (CPU only)"
+        chipstar = (mkDevShell {
+          inputs = [ chipstar pkgs.pocl pkgs.clinfo ];
+          setup = ''
+            export HIP_PATH=${chipstar}
+            export HIP_PLATFORM=spirv
+            unset HIP_CLANG_PATH
+            export OCL_ICD_VENDORS="''${OCL_ICD_VENDORS:-${pkgs.pocl}/etc/OpenCL/vendors}"
+            export CHIP_BE="''${CHIP_BE:-opencl}"
+            if [ -z "''${CHIP_PLATFORM:-}''${CHIP_DEVICE:-}" ]; then
+              export CHIP_DEVICE_TYPE="''${CHIP_DEVICE_TYPE:-pocl}"
+            fi
           '';
+          message = "chipStar OpenCL development environment ready";
+        }).overrideAttrs {
+          # hipcc compiles device code using the shell's Clang wrapper flags.
+          hardeningDisable = [ "zerocallusedregs" ];
+        };
+
+        # This shell adds no GPU SDK; use amd or nvidia for a managed toolchain.
+        basic = mkDevShell {
+          message = "⚡ Basic Nim development environment ready";
         };
       };
     };
-} 
+}
