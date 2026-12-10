@@ -43,16 +43,16 @@ let
     paths = [ clang clang.cc clang.cc.dev llvm llvm.dev bintools chipstarSpirv ];
   };
 in
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation {
   pname = "chipstar";
-  version = "1.3.0";
+  version = "1.3.0-unstable-2026-12-07";
 
   src = fetchFromGitHub {
     owner = "CHIP-SPV";
     repo = "chipStar";
-    tag = "v${finalAttrs.version}";
+    rev = "6bae3d959d0b8fbfba335ac68981b7cf042bb2b4";
     fetchSubmodules = true;
-    hash = "sha256-zCeLmGUis3UNheLESO2kyFJSJ2Jcmz0FSB1GblmLqtI=";
+    hash = "sha256-A8UoVR2xA+vuDhID4lmoM47/sGBv0uZzrO6SXFdDbm0=";
   };
 
   nativeBuildInputs = [
@@ -82,6 +82,9 @@ stdenv.mkDerivation (finalAttrs: {
     "-DCMAKE_CXX_COMPILER_PATH=${toolchain}/bin/clang++"
     "-DCLANG_OFFLOAD_BUNDLER=${toolchain}/bin/clang-offload-bundler"
     "-DCHIP_LLVM_USE_INTERGRATED_SPIRV=OFF"
+    # Omit CrossWorkgroup program-scope globals so Mesa Rusticl (radeonsi) can
+    # compile chipStar SPIR-V modules without failing in spirv_to_nir.
+    "-DCHIP_ENABLE_DEVICE_PROGRAM_SCOPE_GLOBALS=OFF"
     "-DOpenCL_LIBRARY=${lib.getLib ocl-icd}/lib/libOpenCL.so"
     "-DCHIP_BUILD_TESTS=OFF"
     "-DCHIP_BUILD_SAMPLES=OFF"
@@ -97,4 +100,4 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
   };
-})
+}
