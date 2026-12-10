@@ -6,6 +6,11 @@
 ## Pass their values in that order to hippoCompileRtcKernel, launch with the
 ## remaining parameters as a tuple, and close the kernel when finished.
 ##
+## Kernels can call compatible Nim procs and funcs, including imported ones.
+## Helpers use numeric scalars and plain object values containing scalar
+## fields or zero-based fixed arrays of scalars. The kernel launch ABI uses
+## numeric scalars and pointers to unchecked arrays of scalars.
+##
 ## The frontend supports numeric expressions, typed buffer indexing, local
 ## variables, if/while/range-for, thread coordinates, and block shared memory
 ## with hippoSyncthreads. Kernels use unchecked device arithmetic and indexing.
@@ -13,7 +18,7 @@
 ## runtime compiler library. HIP-CPU and SIMPLE can inspect generated source.
 
 import
-  std/[macros, strutils],
+  std/[macros, math, strutils, typetraits],
   ./hippo
 
 type
@@ -21,8 +26,13 @@ type
   HippoRtcSource*[Args: tuple] = object
     code: string
     specializationCount: int
+  RtcProgramEmitter = ref object
+    stack, records, helpers: seq[NimNode]
+    recordCode, helperCode: string
   RtcEmitter = object
+    program: RtcProgramEmitter
     locals: seq[NimNode]
+    resultName: string
 
 const
   HippoRtcAvailable* = HippoRuntime == "CUDA" or
@@ -38,12 +48,21 @@ proc sourceCode*[Args](source: HippoRtcSource[Args]): string =
   ## Return the device source for inspection or compiler diagnostics.
   source.code
 
-proc rtcType(node: NimNode): string =
-  ## Translate a supported scalar or buffer type to the device ABI.
-  let typ = node.getTypeImpl
-  if typ.kind == nnkPtrTy and typ[0].kind == nnkBracketExpr and
-      typ[0][0].eqIdent("UncheckedArray") and typ[0][1].getTypeImpl.kind == nnkSym:
-    return rtcType(typ[0][1]) & "*"
+{.push warning[Deprecated]: off.}
+proc symbolOwner(node: NimNode): NimNode =
+  ## Identify a builtin by its defining module, including generic instances.
+  node.owner
+{.pop.}
+
+proc fail(emitter: RtcEmitter; message: string; node: NimNode) =
+  ## Report the unsupported source and the calls that reached it.
+  var chain: seq[string]
+  for fn in emitter.program.stack:
+    chain.add(fn.symbolOwner.strVal & "." & fn.strVal)
+  error(message & " (RTC call chain: " & chain.join(" -> ") & ")", node)
+
+proc scalarType(typ: NimNode): string =
+  ## Give a supported scalar type its C++ spelling.
   if typ.kind == nnkSym:
     case typ.strVal
     of "bool": return "bool"
@@ -60,20 +79,186 @@ proc rtcType(node: NimNode): string =
       when sizeof(int) == 8: return "long long"
       else: return "int"
     else: discard
-  error("Unsupported RTC type: " & typ.repr, node)
+
+proc abiType(typ: NimNode): string =
+  ## Translate a scalar or a pointer to an unchecked scalar array.
+  result = scalarType(typ)
+  if typ.kind == nnkPtrTy and typ[0].kind == nnkBracketExpr and
+      typ[0][0].eqIdent("UncheckedArray"):
+    let item = scalarType(typ[0][1].getTypeImpl)
+    if item.len != 0:
+      result = item & "*"
+
+proc recordFields(emitter: RtcEmitter; typ: NimNode): seq[NimNode] =
+  ## Return the fields of a plain object in declaration order.
+  if typ.kind != nnkObjectTy or typ[1].kind != nnkEmpty or typ[2].kind != nnkRecList:
+    emitter.fail("Expected a plain RTC object", typ)
+  for decl in typ[2]:
+    if decl.kind != nnkIdentDefs:
+      emitter.fail("RTC object inheritance and variants are unsupported", decl)
+    for i in 0 ..< decl.len - 2:
+      result.add(decl[i])
+
+proc fieldDeclaration(emitter: RtcEmitter; field: NimNode; index: int): string =
+  ## Emit a scalar field or a zero-based fixed array of scalars.
+  let
+    typ = field.getTypeImpl
+    name = "field" & $index
+    scalar = scalarType(typ)
+  if scalar.len != 0:
+    return scalar & " " & name
+  if typ.kind == nnkBracketExpr and typ[0].eqIdent("array"):
+    let
+      bounds = typ[1]
+      item = scalarType(typ[2].getTypeImpl)
+    if item.len != 0 and bounds.kind == nnkInfix and bounds[0].eqIdent("..") and
+        bounds[1].kind in nnkIntLit..nnkUInt64Lit and bounds[2].kind in nnkIntLit..nnkUInt64Lit and
+        bounds[1].intVal == 0 and bounds[2].intVal >= 0:
+      return item & " " & name & "[" & $(bounds[2].intVal + 1) & "]"
+  emitter.fail("Unsupported RTC object field type: " & typ.repr, field)
+
+proc rtcType(emitter: RtcEmitter; node: NimNode): string =
+  ## Translate a device-local value type and emit its definition once.
+  let typ = node.getTypeImpl
+  result = abiType(typ)
+  if result.len != 0:
+    return
+  if typ.kind != nnkObjectTy:
+    emitter.fail("Unsupported RTC type: " & typ.repr, node)
+  for i, record in emitter.program.records:
+    if sameType(node, record):
+      return "hippo_rtc_record_" & $i
+
+  result = "hippo_rtc_record_" & $emitter.program.records.len
+  emitter.program.records.add(node)
+  emitter.program.recordCode.add("struct " & result & " {\n")
+  for i, field in emitter.recordFields(typ):
+    emitter.program.recordCode.add("  " & emitter.fieldDeclaration(field, i) & ";\n")
+  emitter.program.recordCode.add("};\n")
+
+proc fieldIndex(emitter: RtcEmitter; typ, field: NimNode): int =
+  ## Resolve a typed field to its generated member.
+  for i, member in emitter.recordFields(typ):
+    if member.eqIdent(field):
+      return i
+  emitter.fail("Unknown RTC object field: " & field.repr, field)
 
 proc rtcLocal(emitter: var RtcEmitter; node: NimNode): string =
   ## Give a Nim local or parameter a unique, C++-safe name.
   result = "arg" & $emitter.locals.len
   emitter.locals.add(node)
 
-{.push warning[Deprecated]: off.}
-proc symbolOwner(node: NimNode): NimNode =
-  ## Identify a builtin by its defining module, including generic instances.
-  node.owner
-{.pop.}
+proc rtcExpr(emitter: var RtcEmitter; node: NimNode): string
+proc rtcStmt(emitter: var RtcEmitter; node: NimNode; indent: string): string
 
-proc rtcExpr(emitter: RtcEmitter; node: NimNode): string =
+proc rtcHelper(emitter: RtcEmitter; fn: NimNode): string =
+  ## Visit a resolved helper and emit its definition after its dependencies.
+  let program = emitter.program
+  if fn in program.stack:
+    emitter.fail("Recursive RTC helper: " & fn.repr, fn)
+  let existing = program.helpers.find(fn)
+  if existing >= 0:
+    return "hippo_rtc_helper_" & $existing
+
+  result = "hippo_rtc_helper_" & $program.helpers.len
+  program.helpers.add(fn)
+  program.stack.add(fn)
+  defer: program.stack.setLen(program.stack.len - 1)
+  let impl = fn.getImpl
+  var helper = RtcEmitter(program: program)
+  if impl.kind notin {nnkProcDef, nnkFuncDef} or impl.body.kind == nnkEmpty:
+    helper.fail("RTC helper has no translatable Nim body: " & fn.repr, fn)
+
+  # The declaration can still contain generic parameters. The resolved
+  # signature has the concrete types and parameter symbols used by the body.
+  var params: seq[string]
+  for decl in fn.getTypeInst[0][1 .. ^1]:
+    for i in 0 ..< decl.len - 2:
+      let typ = helper.rtcType(decl[i])
+      if typ.endsWith("*"):
+        helper.fail("RTC helper parameters must be passed by value", decl[i])
+      params.add(typ & " " & helper.rtcLocal(decl[i]))
+  var
+    returnType = "void"
+    prologue = ""
+    epilogue = ""
+  if impl[3][0].kind != nnkEmpty:
+    let value = impl[7]
+    returnType = helper.rtcType(value)
+    if returnType.endsWith("*"):
+      helper.fail("RTC helper returns must be passed by value", value)
+    helper.resultName = helper.rtcLocal(value)
+    prologue = "  " & returnType & " " & helper.resultName & "{};\n"
+    epilogue = "  return " & helper.resultName & ";\n"
+  let body = helper.rtcStmt(impl.body, "  ")
+  program.helperCode.add("__device__ static inline " & returnType & " " & result &
+    "(" & params.join(", ") & ") {\n" & prologue & body & epilogue & "}\n")
+
+proc rtcCall(emitter: var RtcEmitter; node: NimNode): string =
+  ## Lower device builtins and descend into the resolved Nim callees.
+  let fn = node[0]
+  if fn.kind != nnkSym or fn.symKind notin {nskProc, nskFunc}:
+    emitter.fail("RTC requires a direct call: " & node.repr, node)
+  if fn.symbolOwner.eqIdent("system") and node.len in 2..3:
+    let isBool = node[1].getTypeImpl.eqIdent("bool")
+    var op = fn.strVal
+    case op
+    of "div": op = "/"
+    of "mod": op = "%"
+    of "shl": op = "<<"
+    of "shr": op = ">>"
+    of "and": op = if isBool: "&&" else: "&"
+    of "or": op = if isBool: "||" else: "|"
+    of "xor": op = "^"
+    of "not": op = if isBool: "!" else: "~"
+    of "+", "-", "*", "/", "==", "<", "<=", ">", ">=": discard
+    else: op = ""
+    if op.len != 0:
+      let left = emitter.rtcExpr(node[1])
+      if node.len == 2:
+        return "(" & op & left & ")"
+      return "(" & left & " " & op & " " & emitter.rtcExpr(node[2]) & ")"
+
+  var callee: string
+  if fn == bindSym"hippoSyncthreads":
+    callee = "__syncthreads"
+  elif fn in bindSym("sqrt", brClosed)[0 .. ^1]:
+    case scalarType(node.getTypeImpl)
+    of "float": callee = "sqrtf"
+    of "double": callee = "sqrt"
+    else: emitter.fail("RTC sqrt needs a floating-point scalar", node)
+  else:
+    callee = emitter.rtcHelper(fn)
+  var args: seq[string]
+  for i in 1 ..< node.len:
+    args.add(emitter.rtcExpr(node[i]))
+  callee & "(" & args.join(", ") & ")"
+
+proc rtcObject(emitter: var RtcEmitter; node: NimNode): string =
+  ## Lower a Nim constructor with its resolved type and defaulted fields.
+  let
+    typ = emitter.rtcType(node)
+    obj = node.getTypeImpl
+  var values = newSeq[string](emitter.recordFields(obj).len)
+  for value in values.mitems:
+    value = "{}"
+  var previous = -1
+  for i in 1 ..< node.len:
+    let init = node[i]
+    let index = emitter.fieldIndex(obj, init[0])
+    if index <= previous:
+      emitter.fail("RTC object initializers must follow declaration order", init)
+    previous = index
+    if init[1].kind == nnkBracket:
+      var items: seq[string]
+      for item in init[1]:
+        items.add(emitter.rtcExpr(item))
+      values[index] = "{" & items.join(", ") & "}"
+    else:
+      values[index] = emitter.rtcExpr(init[1])
+  typ & "{" & values.join(", ") & "}"
+
+proc rtcExpr(emitter: var RtcEmitter; node: NimNode): string =
   ## Translate typed device expressions and reject unfamiliar AST nodes.
   case node.kind
   of nnkSym:
@@ -87,45 +272,40 @@ proc rtcExpr(emitter: RtcEmitter; node: NimNode): string =
         node[1].strVal in ["x", "y", "z"] and
         node[0] in [bindSym"threadIdx", bindSym"blockIdx", bindSym"blockDim", bindSym"gridDim"]:
       return node[0].strVal & "." & node[1].strVal
+    let typ = node[0].getTypeImpl
+    if typ.kind == nnkObjectTy:
+      return "(" & emitter.rtcExpr(node[0]) & ").field" & $emitter.fieldIndex(typ, node[1])
   of nnkIntLit..nnkInt64Lit:
-    return "static_cast<" & rtcType(node) & ">(" & $node.intVal & ")"
+    return "static_cast<" & emitter.rtcType(node) & ">(" & $node.intVal & ")"
   of nnkUIntLit..nnkUInt64Lit:
-    return "static_cast<" & rtcType(node) & ">(" & $cast[uint64](node.intVal) & "ULL)"
+    return "static_cast<" & emitter.rtcType(node) & ">(" & $cast[uint64](node.intVal) & "ULL)"
   of nnkFloatLit..nnkFloat64Lit:
     let literal = $node.floatVal
     if literal.contains('.') or literal.contains('e'):
-      return "static_cast<" & rtcType(node) & ">(" & literal & ")"
+      return "static_cast<" & emitter.rtcType(node) & ">(" & literal & ")"
   of nnkHiddenDeref:
-    return emitter.rtcExpr(node[0])
+    if node[0].getTypeImpl.kind == nnkPtrTy:
+      return emitter.rtcExpr(node[0])
   of nnkStmtListExpr:
-    if node.len == 2 and node[0].kind == nnkEmpty:
-      return emitter.rtcExpr(node[1])
+    for i in 0 ..< node.len - 1:
+      if node[i].kind notin {nnkCommentStmt, nnkEmpty}:
+        emitter.fail("RTC expressions cannot contain nested statements", node[i])
+    return emitter.rtcExpr(node[^1])
   of nnkHiddenStdConv, nnkHiddenSubConv, nnkConv:
-    return "static_cast<" & rtcType(node) & ">(" & emitter.rtcExpr(node[1]) & ")"
+    return "static_cast<" & emitter.rtcType(node) & ">(" & emitter.rtcExpr(node[1]) & ")"
   of nnkBracketExpr:
     if node.len == 2 and node[0].getTypeImpl.kind in {nnkPtrTy, nnkBracketExpr}:
-      return emitter.rtcExpr(node[0]) & "[" & emitter.rtcExpr(node[1]) & "]"
-  of nnkInfix, nnkPrefix:
-    let operandType = node[1].getTypeImpl
-    if node[0].kind == nnkSym and node[0].symbolOwner.eqIdent("system"):
-      var op = node[0].strVal
-      case op
-      of "div": op = "/"
-      of "mod": op = "%"
-      of "shl": op = "<<"
-      of "shr": op = ">>"
-      of "and": op = if operandType.eqIdent("bool"): "&&" else: "&"
-      of "or": op = if operandType.eqIdent("bool"): "||" else: "|"
-      of "xor": op = "^"
-      of "not": op = if operandType.eqIdent("bool"): "!" else: "~"
-      of "+", "-", "*", "/", "==", "<", "<=", ">", ">=": discard
-      else: error("Unsupported RTC operator: " & op, node)
-      let left = emitter.rtcExpr(node[1])
-      if node.kind == nnkPrefix:
-        return "(" & op & left & ")"
-      return "(" & left & " " & op & " " & emitter.rtcExpr(node[2]) & ")"
+      var index = node[1]
+      if index.kind == nnkHiddenStdConv and index.getTypeImpl.kind == nnkBracketExpr and
+          index.getTypeImpl[0].eqIdent("range"):
+        index = index[1]
+      return emitter.rtcExpr(node[0]) & "[" & emitter.rtcExpr(index) & "]"
+  of nnkObjConstr:
+    return emitter.rtcObject(node)
+  of nnkCall, nnkCommand, nnkInfix, nnkPrefix:
+    return emitter.rtcCall(node)
   else: discard
-  error("Unsupported RTC expression: " & node.repr, node)
+  emitter.fail("Unsupported RTC expression: " & node.repr, node)
 
 proc rtcStmt(emitter: var RtcEmitter; node: NimNode; indent: string): string =
   ## Translate the device statements supported by the RTC frontend.
@@ -141,12 +321,12 @@ proc rtcStmt(emitter: var RtcEmitter; node: NimNode; indent: string): string =
       for i in 0 ..< decl.len - 2:
         let
           name = emitter.rtcLocal(decl[i])
-          typ = rtcType(decl[i])
+          typ = emitter.rtcType(decl[i])
         if value.kind == nnkCall and value[0].eqIdent("hippoRtcShared") and
             value[0].symbolOwner == bindSym"hippoRtcShared".symbolOwner:
-          if indent != "  " or node.kind != nnkLetSection or decl.len != 3 or
-              not typ.endsWith("*"):
-            error("Declare an RTC shared array with a single top-level let binding", decl)
+          if indent != "  " or emitter.program.stack.len != 1 or
+              node.kind != nnkLetSection or decl.len != 3 or not typ.endsWith("*"):
+            emitter.fail("Declare an RTC shared array with a single top-level kernel let binding", decl)
           let length = emitter.rtcExpr(value[1])
           result.add(indent & "static_assert(" & length &
             " > 0, \"RTC shared array length must be positive\");\n" &
@@ -160,7 +340,7 @@ proc rtcStmt(emitter: var RtcEmitter; node: NimNode; indent: string): string =
             result.add("{};\n")
           else:
             result.add(" = " & emitter.rtcExpr(value) & ";\n")
-  of nnkAsgn:
+  of nnkAsgn, nnkFastAsgn:
     result = indent & emitter.rtcExpr(node[0]) & " = " &
       emitter.rtcExpr(node[1]) & ";\n"
   of nnkIfStmt:
@@ -172,7 +352,7 @@ proc rtcStmt(emitter: var RtcEmitter; node: NimNode; indent: string): string =
       of nnkElse:
         result.add(indent & "else {\n")
       else:
-        error("Unsupported RTC branch", branch)
+        emitter.fail("Unsupported RTC branch", branch)
       result.add(emitter.rtcStmt(branch[^1], inner) & indent & "}\n")
   of nnkWhileStmt:
     result = indent & "while (" & emitter.rtcExpr(node[0]) & ") {\n" &
@@ -180,27 +360,33 @@ proc rtcStmt(emitter: var RtcEmitter; node: NimNode; indent: string): string =
   of nnkForStmt:
     if node.len != 3 or node[1].kind != nnkInfix or
         not node[1][0].eqIdent("..<") or not node[1][0].symbolOwner.eqIdent("system"):
-      error("RTC for loops require a half-open integer range", node)
+      emitter.fail("RTC for loops require a half-open integer range", node)
     let
       name = emitter.rtcLocal(node[0])
-      typ = rtcType(node[0])
+      typ = emitter.rtcType(node[0])
       first = emitter.rtcExpr(node[1][1])
       limit = emitter.rtcExpr(node[1][2])
     result = indent & "{\n" & inner & typ & " " & name & " = " & first & ";\n" &
       inner & typ & " const " & name & "End = " & limit & ";\n" &
       inner & "for (; " & name & " < " & name & "End; ++" & name & ") {\n" &
       emitter.rtcStmt(node[2], inner & "  ") & inner & "}\n" & indent & "}\n"
-  of nnkCall:
-    if node.len != 1 or node[0] != bindSym"hippoSyncthreads":
-      error("Unsupported RTC call: " & node.repr, node)
-    result = indent & "__syncthreads();\n"
+  of nnkReturnStmt:
+    var value = emitter.resultName
+    case node[0].kind
+    of nnkAsgn, nnkFastAsgn:
+      result.add(emitter.rtcStmt(node[0], indent))
+    of nnkEmpty: discard
+    else: value = emitter.rtcExpr(node[0])
+    result.add(indent & "return" & (if value.len == 0: "" else: " " & value) & ";\n")
+  of nnkCall, nnkCommand, nnkInfix, nnkPrefix:
+    result = indent & emitter.rtcCall(node) & ";\n"
   of nnkCommentStmt, nnkEmpty:
     discard
   of nnkDiscardStmt:
     if node[0].kind != nnkEmpty:
       result = indent & "(void)" & emitter.rtcExpr(node[0]) & ";\n"
   else:
-    error("Unsupported RTC statement: " & node.repr, node)
+    emitter.fail("Unsupported RTC statement: " & node.repr, node)
 
 macro hippoRtcSource*(kernel: typed; specialize: varargs[untyped]): untyped =
   ## Translate a plain Nim proc and capture the exact launch argument types.
@@ -210,11 +396,12 @@ macro hippoRtcSource*(kernel: typed; specialize: varargs[untyped]): untyped =
   let
     impl = kernel.getImpl
     params = impl[3]
+    program = RtcProgramEmitter(stack: @[kernel])
+    argTypes = newNimNode(nnkTupleTy)
   if params[0].kind != nnkEmpty or impl[2].kind != nnkEmpty:
     error("RTC kernels must be non-generic and return no value", kernel)
-  let argTypes = newNimNode(nnkTupleTy)
   var
-    emitter: RtcEmitter
+    emitter = RtcEmitter(program: program)
     abiParams: seq[string]
     specializationDecls = ""
     found = newSeq[bool](specialize.len)
@@ -225,7 +412,7 @@ macro hippoRtcSource*(kernel: typed; specialize: varargs[untyped]): untyped =
       let
         arg = decl[i]
         name = emitter.rtcLocal(arg)
-        typ = rtcType(arg)
+        typ = abiType(arg.getTypeImpl)
       var slot = -1
       for j, spec in specialize:
         if spec.eqIdent(arg):
@@ -239,18 +426,29 @@ macro hippoRtcSource*(kernel: typed; specialize: varargs[untyped]): untyped =
         specializationDecls.add("  constexpr unsigned int " & name &
           " = HIPPO_RTC_SPEC_" & $slot & ";\n")
       else:
-        if typ == "bool":
+        if typ.len == 0 or typ == "bool":
           error("RTC parameters require a numeric scalar or a typed buffer", arg)
         abiParams.add(typ & " " & name)
         argTypes.add(newIdentDefs(ident(name), decl[^2].copyNimTree))
   for i, matched in found:
     if not matched:
       error("Unknown RTC specialization parameter", specialize[i])
-  let code = "extern \"C\" __global__ void " & RtcEntry & "(" &
-    abiParams.join(", ") & ") {\n" & specializationDecls &
-    emitter.rtcStmt(impl[^1], "  ") & "}\n"
-  let sourceType = newTree(nnkBracketExpr, bindSym"HippoRtcSource", argTypes)
-  result = newTree(nnkObjConstr, sourceType,
+
+  let
+    body = emitter.rtcStmt(impl.body, "  ")
+    code = program.recordCode & program.helperCode &
+      "extern \"C\" __global__ void " & RtcEntry & "(" &
+      abiParams.join(", ") & ") {\n" & specializationDecls & body & "}\n"
+    sourceType = newTree(nnkBracketExpr, bindSym"HippoRtcSource", argTypes)
+  result = newStmtList()
+  for record in program.records:
+    let
+      typ = record.getTypeInst
+      message = newLit("RTC objects must be trivially copyable: " & typ.repr)
+    result.add quote do:
+      static:
+        doAssert supportsCopyMem(typedesc[`typ`]), `message`
+  result.add newTree(nnkObjConstr, sourceType,
     newTree(nnkExprColonExpr, ident"code", newLit(code)),
     newTree(nnkExprColonExpr, ident"specializationCount", newLit(specialize.len)))
 

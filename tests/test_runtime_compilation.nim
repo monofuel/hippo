@@ -8,6 +8,29 @@ proc rtcScale(data: ptr UncheckedArray[float32]; count, factor: uint32) =
   if i < count:
     data[i] = data[i] * float32(factor)
 
+func square[T: SomeFloat](value: T): T =
+  ## Exercise separate device definitions for concrete generic instantiations.
+  value * value
+
+proc squarePair(value: float32): float32 =
+  ## Call the same generic instance twice through one helper.
+  return square(value) + square(value - 1)
+
+proc rtcCalls(output: ptr UncheckedArray[float32]) =
+  ## Use a transitive call and a second type specialization.
+  output[0] = squarePair(3'f32) + float32(square(3'f64))
+
+proc hostOnly(value: float32): float32 {.importc: "hippoRtcTestHostOnly", nodecl.}
+  ## Declare a foreign call without a device implementation.
+
+proc hostCaller(value: float32): float32 =
+  ## Put the unsupported call behind a plain Nim helper.
+  hostOnly(value)
+
+proc rtcHostCall(output: ptr UncheckedArray[float32]) =
+  ## Exercise rejecting a host-only call reached through a helper.
+  output[0] = hostCaller(1'f32)
+
 suite "Shady-style runtime compilation":
   test "translate a Nim proc and leave the named specialization for runtime":
     let source = hippoRtcSource(rtcScale, factor).sourceCode()
@@ -23,7 +46,27 @@ suite "Shady-style runtime compilation":
     check not compiles(hippoRtcSource(managed))
     check not compiles(hippoRtcSource(rtcScale, unknownParameter))
 
+  test "emit each resolved helper once per concrete signature":
+    let source = hippoRtcSource(rtcCalls).sourceCode()
+    check source.count("__device__ static inline") == 3
+    check source.contains("__device__ static inline double")
+
+  test "reject a helper that calls a foreign host function":
+    check not compiles(hippoRtcSource(rtcHostCall))
+
   when HippoRtcAvailable:
+    test "run the generated generic helpers on the device":
+      let
+        kernel = hippoCompileRtcKernel(hippoRtcSource(rtcCalls))
+        output = hippoMalloc(sizeof(float32))
+      defer: close(kernel)
+      hippoLaunchRtcKernel(kernel, (cast[ptr UncheckedArray[float32]](output.p),),
+        gridDim = newDim3(1), blockDim = newDim3(1))
+      hippoSynchronize()
+      var actual: float32
+      hippoMemcpy(addr actual, output, sizeof(actual), HippoMemcpyDeviceToHost)
+      check actual == 22'f32
+
     proc reduce(input, output: ptr UncheckedArray[float32]; count, tileSize: uint32) =
       ## Reduce a tile into one value using a runtime-specialized shared array.
       let
