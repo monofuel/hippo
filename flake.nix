@@ -16,6 +16,7 @@
         libGL libGLU mesa libx11 libxext libxcursor libxrandr libxi
       ];
       commonInputs = guiInputs ++ (with pkgs; [ nim nim-atlas nimble tbb ]);
+      chipstar = pkgs.callPackage ./nix/chipstar.nix {};
       # CLR supplies hipcc and its setup hook exports HIP_PATH, HIP_CLANG_PATH
       # and HIP_DEVICE_LIB_PATH for the matching compiler and device libraries.
       amdInputs = [ pkgs.rocmPackages.clr ];
@@ -41,6 +42,8 @@
         };
     in
     {
+      packages.${system} = { inherit chipstar; };
+
       devShells.${system} = {
         default = self.devShells.${system}.basic;
 
@@ -62,6 +65,24 @@
           inputs = amdInputs;
           libraries = amdLibraries;
           message = "🔥 AMD HIP ${pkgs.rocmPackages.clr.version} development environment ready";
+        };
+
+        chipstar = (mkDevShell {
+          inputs = [ chipstar pkgs.pocl pkgs.clinfo ];
+          setup = ''
+            export HIP_PATH=${chipstar}
+            export HIP_PLATFORM=spirv
+            unset HIP_CLANG_PATH
+            export OCL_ICD_VENDORS="''${OCL_ICD_VENDORS:-${pkgs.pocl}/etc/OpenCL/vendors}"
+            export CHIP_BE="''${CHIP_BE:-opencl}"
+            if [ -z "''${CHIP_PLATFORM:-}''${CHIP_DEVICE:-}" ]; then
+              export CHIP_DEVICE_TYPE="''${CHIP_DEVICE_TYPE:-pocl}"
+            fi
+          '';
+          message = "chipStar OpenCL development environment ready";
+        }).overrideAttrs {
+          # hipcc compiles device code using the shell's Clang wrapper flags.
+          hardeningDisable = [ "zerocallusedregs" ];
         };
 
         # This shell adds no GPU SDK; use amd or nvidia for a managed toolchain.

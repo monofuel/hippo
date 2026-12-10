@@ -37,6 +37,10 @@ proc getHipPlatform(): string =
   ## hipcc defaults to amd if amdclang++ or hip clang is found.
   ## https://github.com/ROCm/llvm-project/blob/00fdfae9aeef14c905550601c2218a6b5962f48c/amd/hipcc/bin/hipvars.pm#L131
 
+  # chipStar's wrapper requires this target even if ROCm is also installed.
+  if getEnv("HIP_PLATFORM") == "spirv":
+    return "spirv"
+
   # First check if amdclang++ is available on PATH
   try:
     let whichOutput = staticExec("which amdclang++")
@@ -101,6 +105,8 @@ else:
   echo "DEBUG: Using HIP runtime"
   when HipPlatform == "nvidia":
     {.define: HIP_NVIDIA_RUNTIME.}
+  elif HipPlatform == "spirv":
+    {.define: HIP_SPIRV_RUNTIME.}
   include hip
 
 # -------------------
@@ -1406,7 +1412,7 @@ template hippoSdot4*(a, b: cint, c: cint): cint =
   ## 4×int8 dot product: treats a and b as 4 packed signed int8, accumulates into c.
   when HippoRuntime == "CUDA":
     {.error: "dp4a not yet implemented for CUDA".}
-  elif HippoRuntime == "SIMPLE":
+  elif HippoRuntime == "SIMPLE" or (HippoRuntime == "HIP" and HipPlatform == "spirv"):
     block:
       let ap = cast[ptr UncheckedArray[int8]](unsafeAddr a)
       let bp = cast[ptr UncheckedArray[int8]](unsafeAddr b)
@@ -1438,7 +1444,7 @@ when HippoRuntime == "HIP" and HipPlatform == "amd":
     wmmaZeroF32()
 
 # OpenGL buffer interoperability used by Chapter 8.
-when HippoRuntime in ["HIP", "CUDA"]:
+when HippoRuntime == "CUDA" or (HippoRuntime == "HIP" and HipPlatform != "spirv"):
   const
     GLDeviceListCurrentFrame = 2'i32
     GraphicsRegisterWriteDiscard = 2'u32

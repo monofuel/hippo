@@ -12,7 +12,8 @@ import
   std/[unittest, math, strutils],
   hippo
 
-when defined(linux) and (HippoRuntime in ["HIP", "HIP_CPU", "CUDA"]):
+when defined(linux) and (HippoRuntime in ["HIP_CPU", "CUDA"] or
+    (HippoRuntime == "HIP" and HipPlatform != "spirv")):
   import ./[gl_interop, chapter8_pixels]
 
   const
@@ -147,5 +148,5 @@ when defined(linux) and (HippoRuntime in ["HIP", "HIP_CPU", "CUDA"]):
         checkReadWrite(context.api, stream)
 else:
   suite "Chapter 8: OpenGL pixel-buffer interoperability":
-    test "Requires Linux with HIP, CUDA or HIP-CPU":
+    test "Requires Linux with AMD/NVIDIA HIP, CUDA or HIP-CPU":
       skip()
