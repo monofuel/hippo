@@ -69,7 +69,7 @@ proc hipSetDevice*(device: cint): hipError_t {.
   header: "hip/hip_runtime.h", importcpp: "hipSetDevice(@)".}
   ## Select the current host thread's device for subsequent runtime operations.
 
-when not defined(HIP_CPU_RUNTIME):
+when not (defined(HIP_CPU_RUNTIME) or defined(HIP_SPIRV_RUNTIME)):
   type
     HippoGraphicsResource* {.importcpp: "hipGraphicsResource_t",
       header: "hip/hip_runtime.h".} = pointer
