@@ -1,0 +1,2 @@
+nimTitle	hippo_kernel_args	hippo_kernel_args.html	module hippo_kernel_args		0
+nim	withKernelArgumentAddresses	hippo_kernel_args.html#withKernelArgumentAddresses.t,untyped,untyped,untyped	template withKernelArgumentAddresses(args, parameters, launch: untyped)		18

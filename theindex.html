@@ -28,7 +28,7 @@
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
       <h1 class="title">Index</h1>
-      Modules: <a href="hippo.html">hippo</a>.<br/><p /><h2>API symbols</h2>
+      Modules: <a href="hippo.html">hippo</a>, <a href="hippo_gpu_overloads.html">hippo_gpu_overloads</a>, <a href="hippo_kernel_args.html">hippo_kernel_args</a>.<br/><p /><h2>API symbols</h2>
 <dl><dt><a name="%60%24%60" href="#%60%24%60"><span>`$`:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc `$`(self: ConstCString): string" href="hippo.html#%24%2CConstCString">hippo: proc `$`(self: ConstCString): string</a></li>
@@ -1119,6 +1119,10 @@
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc powf(base: cfloat; exp: cfloat): cfloat" href="hippo.html#powf%2Ccfloat%2Ccfloat">hippo: proc powf(base: cfloat; exp: cfloat): cfloat</a></li>
           </ul></dd>
+<dt><a name="prepareGpuDeviceBody" href="#prepareGpuDeviceBody"><span>prepareGpuDeviceBody:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo_gpu_overloads: proc prepareGpuDeviceBody(fn: NimNode)" href="hippo_gpu_overloads.html#prepareGpuDeviceBody%2CNimNode">hippo_gpu_overloads: proc prepareGpuDeviceBody(fn: NimNode)</a></li>
+          </ul></dd>
 <dt><a name="roundf" href="#roundf"><span>roundf:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc roundf(x: cfloat): cfloat" href="hippo.html#roundf%2Ccfloat">hippo: proc roundf(x: cfloat): cfloat</a></li>
@@ -1225,6 +1229,10 @@
 <li><a class="reference external"
           data-doc-search-tag="hippo: const WarpSize" href="hippo.html#WarpSize">hippo: const WarpSize</a></li>
           </ul></dd>
+<dt><a name="withKernelArgumentAddresses" href="#withKernelArgumentAddresses"><span>withKernelArgumentAddresses:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="hippo_kernel_args: template withKernelArgumentAddresses(args, parameters, launch: untyped)" href="hippo_kernel_args.html#withKernelArgumentAddresses.t%2Cuntyped%2Cuntyped%2Cuntyped">hippo_kernel_args: template withKernelArgumentAddresses(args, parameters, launch: untyped)</a></li>
+          </ul></dd>
 <dt><a name="wmmaF32_16x16x16_f16_w32" href="#wmmaF32_16x16x16_f16_w32"><span>wmmaF32_16x16x16_f16_w32:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="hippo: proc wmmaF32_16x16x16_f16_w32(a, b: WmmaHalf16; c: WmmaFloat8): WmmaFloat8" href="hippo.html#wmmaF32_16x16x16_f16_w32%2CWmmaHalf16%2CWmmaHalf16%2CWmmaFloat8">hippo: proc wmmaF32_16x16x16_f16_w32(a, b: WmmaHalf16; c: WmmaFloat8): WmmaFloat8</a></li>
@@ -1257,7 +1265,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-10 16:56:04 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-11 17:56:19 UTC</small>
       </div>
     </div>
   </div>

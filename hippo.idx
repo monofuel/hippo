@@ -1,8 +1,8 @@
 nimTitle	hippo	hippo.html	module hippo		0
 nim	generateForLoopMacro	hippo.html#generateForLoopMacro.m,static[string],typedesc,untyped	macro generateForLoopMacro(name: static[string]; theType: typedesc; body: untyped): untyped		77
-nim	HippoRuntime	hippo.html#HippoRuntime	const HippoRuntime		7
-nim	HippoPlatform	hippo.html#HippoPlatform	const HippoPlatform		10
-nim	HipPlatform	hippo.html#HipPlatform	const HipPlatform		61
+nim	HippoRuntime	hippo.html#HippoRuntime	const HippoRuntime		8
+nim	HippoPlatform	hippo.html#HippoPlatform	const HippoPlatform		14
+nim	HipPlatform	hippo.html#HipPlatform	const HipPlatform		65
 nim	size_t	hippo.html#size_t	type size_t		5
 nim	uint8_t	hippo.html#uint8_t	type uint8_t		6
 nim	uint16_t	hippo.html#uint16_t	type uint16_t		7
@@ -169,146 +169,146 @@ nim	sin	hippo.html#sin,cdouble	proc sin(x: cdouble): cdouble		522
 nim	cos	hippo.html#cos,cdouble	proc cos(x: cdouble): cdouble		523
 nim	sqrt	hippo.html#sqrt,cdouble	proc sqrt(x: cdouble): cdouble		524
 nim	pow	hippo.html#pow,cdouble,cdouble	proc pow(base: cdouble; exp: cdouble): cdouble		525
-nim	GpuMemory	hippo.html#GpuMemory	object GpuMemory		118
-nim	GpuRef	hippo.html#GpuRef	type GpuRef		120
-nim	hippoMalloc	hippo.html#hippoMalloc.t,int	template hippoMalloc(size: int): GpuRef		122
-nim	hippoMemcpy	hippo.html#hippoMemcpy.t,pointer,pointer,int,hipMemcpyKind	template hippoMemcpy(dst: pointer; src: pointer; size: int; kind: HippoMemcpyKind)		135
-nim	hippoMemcpy	hippo.html#hippoMemcpy.t,pointer,GpuRef,int,hipMemcpyKind	template hippoMemcpy(dst: pointer; src: GpuRef; size: int; kind: HippoMemcpyKind)		146
-nim	hippoMemcpy	hippo.html#hippoMemcpy.t,GpuRef,pointer,int,hipMemcpyKind	template hippoMemcpy(dst: GpuRef; src: pointer; size: int; kind: HippoMemcpyKind)		156
-nim	hippoMemcpy	hippo.html#hippoMemcpy.t,GpuRef,GpuRef,int,hipMemcpyKind	template hippoMemcpy(dst: GpuRef; src: GpuRef; size: int; kind: HippoMemcpyKind)		166
-nim	hippoMemcpyToSymbol	hippo.html#hippoMemcpyToSymbol.t,untyped,pointer,int,int,hipMemcpyKind	template hippoMemcpyToSymbol(symbol: untyped; src: pointer; size: int; offset: int = 0;\n                    kind: HippoMemcpyKind = HippoMemcpyHostToDevice)		176
-nim	hippoFree	hippo.html#hippoFree.t,pointer	template hippoFree(p: pointer)		187
-nim	hippoSynchronize	hippo.html#hippoSynchronize.t	template hippoSynchronize()		197
-nim	hippoStreamCreate	hippo.html#hippoStreamCreate.t	template hippoStreamCreate(): HippoStream		208
-nim	hippoStreamDestroy	hippo.html#hippoStreamDestroy.t,HippoStream	template hippoStreamDestroy(stream: HippoStream)		219
-nim	hippoStreamSynchronize	hippo.html#hippoStreamSynchronize.t,HippoStream	template hippoStreamSynchronize(stream: HippoStream)		228
-nim	hippoStreamWaitEvent	hippo.html#hippoStreamWaitEvent.t,HippoStream,pointer,uint32	template hippoStreamWaitEvent(stream: HippoStream; event: pointer; flags: uint32 = 0'u32)		237
-nim	hippoStreamBeginCapture	hippo.html#hippoStreamBeginCapture.t,HippoStream,hipStreamCaptureMode	template hippoStreamBeginCapture(stream: HippoStream;\n                        mode: hipStreamCaptureMode = hipStreamCaptureModeGlobal)		248
-nim	hippoStreamEndCapture	hippo.html#hippoStreamEndCapture.t,HippoStream	template hippoStreamEndCapture(stream: HippoStream): hipGraph_t		252
-nim	hippoGraphInstantiate	hippo.html#hippoGraphInstantiate.t,hipGraph_t	template hippoGraphInstantiate(graph: hipGraph_t): hipGraphExec_t		257
-nim	hippoGraphLaunch	hippo.html#hippoGraphLaunch.t,hipGraphExec_t,HippoStream	template hippoGraphLaunch(exec: hipGraphExec_t; stream: HippoStream)		262
-nim	hippoGraphDestroy	hippo.html#hippoGraphDestroy.t,hipGraph_t	template hippoGraphDestroy(graph: hipGraph_t)		265
-nim	hippoGraphExecDestroy	hippo.html#hippoGraphExecDestroy.t,hipGraphExec_t	template hippoGraphExecDestroy(exec: hipGraphExec_t)		268
-nim	hippoMemcpyAsync	hippo.html#hippoMemcpyAsync.t,pointer,pointer,int,hipMemcpyKind,HippoStream	template hippoMemcpyAsync(dst: pointer; src: pointer; size: int; kind: HippoMemcpyKind;\n                 stream: HippoStream)		272
-nim	hippoMemset	hippo.html#hippoMemset.t,pointer,cint,int	template hippoMemset(dst: pointer; value: cint; size: int)		281
-nim	hippoMemset	hippo.html#hippoMemset.t,GpuRef,cint,int	template hippoMemset(dst: GpuRef; value: cint; size: int)		290
-nim	hippoMemsetAsync	hippo.html#hippoMemsetAsync.t,pointer,cint,int,HippoStream	template hippoMemsetAsync(dst: pointer; value: cint; size: int; stream: HippoStream)		299
-nim	hippoMemsetAsync	hippo.html#hippoMemsetAsync.t,GpuRef,cint,int,HippoStream	template hippoMemsetAsync(dst: GpuRef; value: cint; size: int; stream: HippoStream)		308
-nim	hippoThreadfence	hippo.html#hippoThreadfence.t	template hippoThreadfence()		318
-nim	hippoAtomicAdd	hippo.html#hippoAtomicAdd.t,ptr.,int32	template hippoAtomicAdd(address: ptr [int32]; val: int32): int32		328
-nim	hippoAtomicAdd	hippo.html#hippoAtomicAdd.t,ptr.,uint32	template hippoAtomicAdd(address: ptr [uint32]; val: uint32): uint32		337
-nim	hippoAtomicAdd	hippo.html#hippoAtomicAdd.t,ptr.,float32	template hippoAtomicAdd(address: ptr [float32]; val: float32): float32		346
-nim	hippoAtomicSub	hippo.html#hippoAtomicSub.t,ptr.,int32	template hippoAtomicSub(address: ptr [int32]; val: int32): int32		355
-nim	hippoAtomicSub	hippo.html#hippoAtomicSub.t,ptr.,uint32	template hippoAtomicSub(address: ptr [uint32]; val: uint32): uint32		364
-nim	hippoAtomicExch	hippo.html#hippoAtomicExch.t,ptr.,int32	template hippoAtomicExch(address: ptr [int32]; val: int32): int32		373
-nim	hippoAtomicExch	hippo.html#hippoAtomicExch.t,ptr.,uint32	template hippoAtomicExch(address: ptr [uint32]; val: uint32): uint32		382
-nim	hippoAtomicCAS	hippo.html#hippoAtomicCAS.t,ptr.,int32,int32	template hippoAtomicCAS(address: ptr [int32]; compare: int32; val: int32): int32		391
-nim	hippoAtomicCAS	hippo.html#hippoAtomicCAS.t,ptr.,uint32,uint32	template hippoAtomicCAS(address: ptr [uint32]; compare: uint32; val: uint32): uint32		400
-nim	hippoAtomicMin	hippo.html#hippoAtomicMin.t,ptr.,int32	template hippoAtomicMin(address: ptr [int32]; val: int32): int32		420
-nim	hippoAtomicMin	hippo.html#hippoAtomicMin.t,ptr.,uint32	template hippoAtomicMin(address: ptr [uint32]; val: uint32): uint32		431
-nim	hippoAtomicMax	hippo.html#hippoAtomicMax.t,ptr.,int32	template hippoAtomicMax(address: ptr [int32]; val: int32): int32		442
-nim	hippoAtomicMax	hippo.html#hippoAtomicMax.t,ptr.,uint32	template hippoAtomicMax(address: ptr [uint32]; val: uint32): uint32		453
-nim	hippoAtomicAnd	hippo.html#hippoAtomicAnd.t,ptr.,int32	template hippoAtomicAnd(address: ptr [int32]; val: int32): int32		464
-nim	hippoAtomicAnd	hippo.html#hippoAtomicAnd.t,ptr.,uint32	template hippoAtomicAnd(address: ptr [uint32]; val: uint32): uint32		473
-nim	hippoAtomicOr	hippo.html#hippoAtomicOr.t,ptr.,int32	template hippoAtomicOr(address: ptr [int32]; val: int32): int32		482
-nim	hippoAtomicOr	hippo.html#hippoAtomicOr.t,ptr.,uint32	template hippoAtomicOr(address: ptr [uint32]; val: uint32): uint32		491
-nim	hippoAtomicXor	hippo.html#hippoAtomicXor.t,ptr.,int32	template hippoAtomicXor(address: ptr [int32]; val: int32): int32		500
-nim	hippoAtomicXor	hippo.html#hippoAtomicXor.t,ptr.,uint32	template hippoAtomicXor(address: ptr [uint32]; val: uint32): uint32		509
-nim	HippoHostAllocDefault	hippo.html#HippoHostAllocDefault	const HippoHostAllocDefault		520
-nim	HippoHostAllocPortable	hippo.html#HippoHostAllocPortable	const HippoHostAllocPortable		521
-nim	HippoHostAllocMapped	hippo.html#HippoHostAllocMapped	const HippoHostAllocMapped		522
-nim	HippoHostAllocWriteCombined	hippo.html#HippoHostAllocWriteCombined	const HippoHostAllocWriteCombined		523
-nim	hippoHostAlloc	hippo.html#hippoHostAlloc.t,int,uint32	template hippoHostAlloc(size: int; flags: uint32 = HippoHostAllocDefault): pointer		525
-nim	HippoHostRegisterDefault	hippo.html#HippoHostRegisterDefault	const HippoHostRegisterDefault		540
-nim	HippoHostRegisterPortable	hippo.html#HippoHostRegisterPortable	const HippoHostRegisterPortable		541
-nim	HippoHostRegisterMapped	hippo.html#HippoHostRegisterMapped	const HippoHostRegisterMapped		542
-nim	HippoHostRegisterReadOnly	hippo.html#HippoHostRegisterReadOnly	const HippoHostRegisterReadOnly		543
-nim	hippoHostRegister	hippo.html#hippoHostRegister,pointer,int,uint32	proc hippoHostRegister(host: pointer; size: int;\n                  flags: uint32 = HippoHostRegisterMapped)		545
-nim	hippoHostUnregister	hippo.html#hippoHostUnregister,pointer	proc hippoHostUnregister(host: pointer)		556
-nim	hippoHostGetDevicePointer	hippo.html#hippoHostGetDevicePointer,pointer	proc hippoHostGetDevicePointer(host: pointer): pointer		565
-nim	hippoHostFree	hippo.html#hippoHostFree.t,pointer	template hippoHostFree(p: pointer)		575
-nim	HippoEvent	hippo.html#HippoEvent	type HippoEvent		588
-nim	hippoEventCreate	hippo.html#hippoEventCreate.t	template hippoEventCreate(): HippoEvent		598
-nim	hippoEventDestroy	hippo.html#hippoEventDestroy.t,HippoEvent	template hippoEventDestroy(event: HippoEvent)		609
-nim	hippoEventCreateWithFlags	hippo.html#hippoEventCreateWithFlags.t,uint32	template hippoEventCreateWithFlags(flags: uint32 = 0'u32): HippoEvent		618
-nim	hippoEventRecord	hippo.html#hippoEventRecord.t,HippoEvent,HippoStream	template hippoEventRecord(event: HippoEvent; stream: HippoStream = nil)		629
-nim	hippoEventQuery	hippo.html#hippoEventQuery.t,HippoEvent	template hippoEventQuery(event: HippoEvent): bool		638
-nim	hippoEventSynchronize	hippo.html#hippoEventSynchronize.t,HippoEvent	template hippoEventSynchronize(event: HippoEvent)		659
-nim	hippoEventElapsedTime	hippo.html#hippoEventElapsedTime.t,HippoEvent,HippoEvent	template hippoEventElapsedTime(start: HippoEvent; stop: HippoEvent): float32		668
-nim	hippoGetDeviceCount	hippo.html#hippoGetDeviceCount	proc hippoGetDeviceCount(): cint		681
-nim	hippoSetDevice	hippo.html#hippoSetDevice,cint	proc hippoSetDevice(device: cint)		688
-nim	HippoDeviceProp	hippo.html#HippoDeviceProp	type HippoDeviceProp		699
-nim	hippoGetDevice	hippo.html#hippoGetDevice.t	template hippoGetDevice(): cint		704
-nim	hippoGetDeviceProperties	hippo.html#hippoGetDeviceProperties.t,hipDeviceProp_t,cint	template hippoGetDeviceProperties(prop: var HippoDeviceProp; device: cint)		715
-nim	hippoDeviceInfo	hippo.html#hippoDeviceInfo	proc hippoDeviceInfo(): tuple[cuCount, ldsBytes, warpSize: int]		724
-nim	`=destroy`	hippo.html#=destroy,GpuMemory	proc `=destroy`(mem: var GpuMemory)		735
-nim	hippoLaunchKernel	hippo.html#hippoLaunchKernel.t,untyped,Dim3,Dim3,uint32,HippoStream,untyped	template hippoLaunchKernel(kernel: untyped; ## The GPU kernel procedure to launch\n                  gridDim: Dim3 = newDim3(1, 1, 1); ## default to a grid of 1 block\n                  blockDim: Dim3 = newDim3(1, 1, 1); ## default to 1 thread per block\n                  sharedMemBytes: uint32 = 0; ## dynamic shared memory amount to allocate\n                  stream: HippoStream = nil; ## Which device stream to run under (defaults to null)\n                  args: untyped)		785
-nim	hippoLaunchCooperative	hippo.html#hippoLaunchCooperative.t,untyped,Dim3,Dim3,uint32,HippoStream,untyped	template hippoLaunchCooperative(kernel: untyped; gridDim: Dim3 = newDim3(1, 1, 1);\n                       blockDim: Dim3 = newDim3(1, 1, 1);\n                       sharedMemBytes: uint32 = 0; stream: HippoStream = nil;\n                       args: untyped)		837
-nim	hippoGridSync	hippo.html#hippoGridSync.t	template hippoGridSync()		870
-nim	hippoMaxActiveBlocksPerSM	hippo.html#hippoMaxActiveBlocksPerSM,pointer,int,int	proc hippoMaxActiveBlocksPerSM(kernel: pointer; blockSize: int; sharedMem: int = 0): int		880
-nim	hippoGlobal	hippo.html#hippoGlobal.m,untyped	macro hippoGlobal(fn: untyped): untyped		899
-nim	hippoDevice	hippo.html#hippoDevice.m,untyped	macro hippoDevice(fn: untyped): untyped		948
-nim	hippoDeviceInline	hippo.html#hippoDeviceInline.m,untyped	macro hippoDeviceInline(fn: untyped): untyped		963
-nim	hippoHost	hippo.html#hippoHost.m,untyped	macro hippoHost(fn: untyped): untyped		981
-nim	hippoHostDevice	hippo.html#hippoHostDevice.m,untyped	macro hippoHostDevice(fn: untyped): untyped		995
-nim	hippoHostDeviceInline	hippo.html#hippoHostDeviceInline.m,untyped	macro hippoHostDeviceInline(fn: untyped): untyped		1010
-nim	hippoShared	hippo.html#hippoShared.m,untyped	macro hippoShared(v: untyped): untyped		1027
-nim	hippoConstant	hippo.html#hippoConstant.m,untyped	macro hippoConstant(v: untyped): untyped		1052
-nim	hippoArgs	hippo.html#hippoArgs.m,varargs[untyped]	macro hippoArgs(args: varargs[untyped]): untyped		1069
-nim	hippoExp	hippo.html#hippoExp.t,cfloat	template hippoExp(x: cfloat): cfloat		1091
-nim	hippoExp	hippo.html#hippoExp.t,cdouble	template hippoExp(x: cdouble): cdouble		1101
-nim	hippoLog	hippo.html#hippoLog.t,cfloat	template hippoLog(x: cfloat): cfloat		1111
-nim	hippoLog	hippo.html#hippoLog.t,cdouble	template hippoLog(x: cdouble): cdouble		1121
-nim	hippoSin	hippo.html#hippoSin.t,cfloat	template hippoSin(x: cfloat): cfloat		1131
-nim	hippoCos	hippo.html#hippoCos.t,cfloat	template hippoCos(x: cfloat): cfloat		1141
-nim	hippoSqrt	hippo.html#hippoSqrt.t,cfloat	template hippoSqrt(x: cfloat): cfloat		1151
-nim	hippoPow	hippo.html#hippoPow.t,cfloat,cfloat	template hippoPow(base: cfloat; exp: cfloat): cfloat		1161
-nim	hippoPow	hippo.html#hippoPow.t,cdouble,cdouble	template hippoPow(base: cdouble; exp: cdouble): cdouble		1171
-nim	hippoFabsf	hippo.html#hippoFabsf.t,cfloat	template hippoFabsf(x: cfloat): cfloat		1181
-nim	hippoFmaxf	hippo.html#hippoFmaxf.t,cfloat,cfloat	template hippoFmaxf(a: cfloat; b: cfloat): cfloat		1187
-nim	hippoRoundf	hippo.html#hippoRoundf.t,cfloat	template hippoRoundf(x: cfloat): cfloat		1193
-nim	hippoExpf	hippo.html#hippoExpf.t,cfloat	template hippoExpf(x: cfloat): cfloat		1199
-nim	hippoTanhf	hippo.html#hippoTanhf.t,cfloat	template hippoTanhf(x: cfloat): cfloat		1207
-nim	hippoCoshf	hippo.html#hippoCoshf.t,cfloat	template hippoCoshf(x: cfloat): cfloat		1214
-nim	hippoRsqrtf	hippo.html#hippoRsqrtf.t,cfloat	template hippoRsqrtf(x: cfloat): cfloat		1221
-nim	hippoFminf	hippo.html#hippoFminf.t,cfloat,cfloat	template hippoFminf(a: cfloat; b: cfloat): cfloat		1228
-nim	hippoFmaf	hippo.html#hippoFmaf.t,cfloat,cfloat,cfloat	template hippoFmaf(a: cfloat; b: cfloat; c: cfloat): cfloat		1235
-nim	hippoShflDown	hippo.html#hippoShflDown.t,cfloat,int	template hippoShflDown(val: cfloat; delta: int): cfloat		1242
-nim	hippoShflDown	hippo.html#hippoShflDown.t,cint,int	template hippoShflDown(val: cint; delta: int): cint		1247
-nim	hippoShfl	hippo.html#hippoShfl.t,cfloat,int	template hippoShfl(val: cfloat; srcLane: int): cfloat		1251
-nim	hippoShfl	hippo.html#hippoShfl.t,cint,int	template hippoShfl(val: cint; srcLane: int): cint		1255
-nim	hippoShflDown	hippo.html#hippoShflDown.t,cuint,int	template hippoShflDown(val: cuint; delta: int): cuint		1259
-nim	hippoShflDown	hippo.html#hippoShflDown.t,cfloat,int,int	template hippoShflDown(val: cfloat; delta: int; width: int): cfloat		1263
-nim	hippoShflDown	hippo.html#hippoShflDown.t,cint,int,int	template hippoShflDown(val: cint; delta: int; width: int): cint		1267
-nim	hippoShflDown	hippo.html#hippoShflDown.t,cuint,int,int	template hippoShflDown(val: cuint; delta: int; width: int): cuint		1271
-nim	hippoShflXor	hippo.html#hippoShflXor.t,cfloat,int	template hippoShflXor(val: cfloat; laneMask: int): cfloat		1275
-nim	hippoShflXor	hippo.html#hippoShflXor.t,cint,int	template hippoShflXor(val: cint; laneMask: int): cint		1279
-nim	HippoWarpSize	hippo.html#HippoWarpSize	const HippoWarpSize		1283
-nim	hippoDynamicShared	hippo.html#hippoDynamicShared.t,typedesc	template hippoDynamicShared(T: typedesc): ptr UncheckedArray[T:type]		1286
-nim	warpReduceSum	hippo.html#warpReduceSum,cfloat	proc warpReduceSum(v: cfloat): cfloat		976
-nim	warpReduceMax	hippo.html#warpReduceMax,cfloat	proc warpReduceMax(v: cfloat): cfloat		976
-nim	blockReduceSum	hippo.html#blockReduceSum,cfloat,ptr.cfloat	proc blockReduceSum(v: cfloat; shared: ptr cfloat): cfloat		976
-nim	hippoRandUint32	hippo.html#hippoRandUint32,uint32,uint32	proc hippoRandUint32(pos: uint32; seed: uint32): uint32		1022
-nim	hippoHalfToFloat	hippo.html#hippoHalfToFloat.t,uint16	template hippoHalfToFloat(h: uint16): cfloat		1371
-nim	hippoFloatToHalf	hippo.html#hippoFloatToHalf.t,cfloat	template hippoFloatToHalf(f: cfloat): uint16		1376
-nim	hippoLoadU32	hippo.html#hippoLoadU32.t,ptr.uint8	template hippoLoadU32(p: ptr uint8): uint32		1381
-nim	hippoLoadU64	hippo.html#hippoLoadU64.t,ptr.uint8	template hippoLoadU64(p: ptr uint8): uint64		1386
-nim	hippoLoadF32x4	hippo.html#hippoLoadF32x4.t,ptr.cfloat,cfloat,cfloat,cfloat,cfloat	template hippoLoadF32x4(p: ptr cfloat; x0, x1, x2, x3: var cfloat)		1390
-nim	hippoVsubss4	hippo.html#hippoVsubss4.t,cint,cint	template hippoVsubss4(a, b: cint): cint		1394
-nim	hippoSdot4	hippo.html#hippoSdot4.t,cint,cint,cint	template hippoSdot4(a, b: cint; c: cint): cint		1411
-nim	hippoUseGLDevice	hippo.html#hippoUseGLDevice	proc hippoUseGLDevice(): cint		1452
-nim	hippoGraphicsGLRegisterBuffer	hippo.html#hippoGraphicsGLRegisterBuffer,cuint	proc hippoGraphicsGLRegisterBuffer(buffer: cuint; writeDiscard = true): HippoGraphicsResource		1470
-nim	hippoGraphicsMap	hippo.html#hippoGraphicsMap,HippoGraphicsResource,HippoStream	proc hippoGraphicsMap(resource: HippoGraphicsResource; stream: HippoStream)		1480
-nim	hippoGraphicsMappedPointer	hippo.html#hippoGraphicsMappedPointer,HippoGraphicsResource	proc hippoGraphicsMappedPointer(resource: HippoGraphicsResource): tuple[\n    data: pointer, sizeBytes: int]		1488
-nim	hippoGraphicsUnmap	hippo.html#hippoGraphicsUnmap,HippoGraphicsResource,HippoStream	proc hippoGraphicsUnmap(resource: HippoGraphicsResource; stream: HippoStream)		1498
-nim	hippoGraphicsUnregister	hippo.html#hippoGraphicsUnregister,HippoGraphicsResource	proc hippoGraphicsUnregister(resource: HippoGraphicsResource)		1506
-nim	hippoMallocPitch	hippo.html#hippoMallocPitch.t,int,int	template hippoMallocPitch(widthBytes, height: int): untyped		1515
-nim	hippoMemcpy2D	hippo.html#hippoMemcpy2D.t,pointer,int,pointer,int,int,int,hipMemcpyKind	template hippoMemcpy2D(dst: pointer; dstPitchBytes: int; src: pointer;\n              srcPitchBytes, widthBytes, height: int; kind: HippoMemcpyKind)		1533
-nim	hippoCreateFloatTexture1D	hippo.html#hippoCreateFloatTexture1D,GpuRef,int	proc hippoCreateFloatTexture1D(memory: GpuRef; count: int): HippoFloatTexture		1543
-nim	hippoCreateFloatTexture2D	hippo.html#hippoCreateFloatTexture2D,GpuRef,int,int,int	proc hippoCreateFloatTexture2D(memory: GpuRef; width, height, pitchBytes: int): HippoFloatTexture		1556
-nim	hippoDestroyFloatTexture	hippo.html#hippoDestroyFloatTexture,HippoFloatTexture	proc hippoDestroyFloatTexture(texture: HippoFloatTexture)		1574
-nim	hippoTex1DFetch	hippo.html#hippoTex1DFetch,HippoFloatTexture,cint	proc hippoTex1DFetch(texture: HippoFloatTexture; index: cint): cfloat		976
-nim	hippoTex2D	hippo.html#hippoTex2D,HippoFloatTexture,cfloat,cfloat	proc hippoTex2D(texture: HippoFloatTexture; x, y: cfloat): cfloat		976
+nim	GpuMemory	hippo.html#GpuMemory	object GpuMemory		122
+nim	GpuRef	hippo.html#GpuRef	type GpuRef		124
+nim	hippoMalloc	hippo.html#hippoMalloc.t,int	template hippoMalloc(size: int): GpuRef		126
+nim	hippoMemcpy	hippo.html#hippoMemcpy.t,pointer,pointer,int,hipMemcpyKind	template hippoMemcpy(dst: pointer; src: pointer; size: int; kind: HippoMemcpyKind)		139
+nim	hippoMemcpy	hippo.html#hippoMemcpy.t,pointer,GpuRef,int,hipMemcpyKind	template hippoMemcpy(dst: pointer; src: GpuRef; size: int; kind: HippoMemcpyKind)		150
+nim	hippoMemcpy	hippo.html#hippoMemcpy.t,GpuRef,pointer,int,hipMemcpyKind	template hippoMemcpy(dst: GpuRef; src: pointer; size: int; kind: HippoMemcpyKind)		160
+nim	hippoMemcpy	hippo.html#hippoMemcpy.t,GpuRef,GpuRef,int,hipMemcpyKind	template hippoMemcpy(dst: GpuRef; src: GpuRef; size: int; kind: HippoMemcpyKind)		170
+nim	hippoMemcpyToSymbol	hippo.html#hippoMemcpyToSymbol.t,untyped,pointer,int,int,hipMemcpyKind	template hippoMemcpyToSymbol(symbol: untyped; src: pointer; size: int; offset: int = 0;\n                    kind: HippoMemcpyKind = HippoMemcpyHostToDevice)		180
+nim	hippoFree	hippo.html#hippoFree.t,pointer	template hippoFree(p: pointer)		191
+nim	hippoSynchronize	hippo.html#hippoSynchronize.t	template hippoSynchronize()		201
+nim	hippoStreamCreate	hippo.html#hippoStreamCreate.t	template hippoStreamCreate(): HippoStream		212
+nim	hippoStreamDestroy	hippo.html#hippoStreamDestroy.t,HippoStream	template hippoStreamDestroy(stream: HippoStream)		223
+nim	hippoStreamSynchronize	hippo.html#hippoStreamSynchronize.t,HippoStream	template hippoStreamSynchronize(stream: HippoStream)		232
+nim	hippoStreamWaitEvent	hippo.html#hippoStreamWaitEvent.t,HippoStream,pointer,uint32	template hippoStreamWaitEvent(stream: HippoStream; event: pointer; flags: uint32 = 0'u32)		241
+nim	hippoStreamBeginCapture	hippo.html#hippoStreamBeginCapture.t,HippoStream,hipStreamCaptureMode	template hippoStreamBeginCapture(stream: HippoStream;\n                        mode: hipStreamCaptureMode = hipStreamCaptureModeGlobal)		252
+nim	hippoStreamEndCapture	hippo.html#hippoStreamEndCapture.t,HippoStream	template hippoStreamEndCapture(stream: HippoStream): hipGraph_t		256
+nim	hippoGraphInstantiate	hippo.html#hippoGraphInstantiate.t,hipGraph_t	template hippoGraphInstantiate(graph: hipGraph_t): hipGraphExec_t		261
+nim	hippoGraphLaunch	hippo.html#hippoGraphLaunch.t,hipGraphExec_t,HippoStream	template hippoGraphLaunch(exec: hipGraphExec_t; stream: HippoStream)		266
+nim	hippoGraphDestroy	hippo.html#hippoGraphDestroy.t,hipGraph_t	template hippoGraphDestroy(graph: hipGraph_t)		269
+nim	hippoGraphExecDestroy	hippo.html#hippoGraphExecDestroy.t,hipGraphExec_t	template hippoGraphExecDestroy(exec: hipGraphExec_t)		272
+nim	hippoMemcpyAsync	hippo.html#hippoMemcpyAsync.t,pointer,pointer,int,hipMemcpyKind,HippoStream	template hippoMemcpyAsync(dst: pointer; src: pointer; size: int; kind: HippoMemcpyKind;\n                 stream: HippoStream)		276
+nim	hippoMemset	hippo.html#hippoMemset.t,pointer,cint,int	template hippoMemset(dst: pointer; value: cint; size: int)		285
+nim	hippoMemset	hippo.html#hippoMemset.t,GpuRef,cint,int	template hippoMemset(dst: GpuRef; value: cint; size: int)		294
+nim	hippoMemsetAsync	hippo.html#hippoMemsetAsync.t,pointer,cint,int,HippoStream	template hippoMemsetAsync(dst: pointer; value: cint; size: int; stream: HippoStream)		303
+nim	hippoMemsetAsync	hippo.html#hippoMemsetAsync.t,GpuRef,cint,int,HippoStream	template hippoMemsetAsync(dst: GpuRef; value: cint; size: int; stream: HippoStream)		312
+nim	hippoThreadfence	hippo.html#hippoThreadfence.t	template hippoThreadfence()		322
+nim	hippoAtomicAdd	hippo.html#hippoAtomicAdd.t,ptr.,int32	template hippoAtomicAdd(address: ptr [int32]; val: int32): int32		332
+nim	hippoAtomicAdd	hippo.html#hippoAtomicAdd.t,ptr.,uint32	template hippoAtomicAdd(address: ptr [uint32]; val: uint32): uint32		341
+nim	hippoAtomicAdd	hippo.html#hippoAtomicAdd.t,ptr.,float32	template hippoAtomicAdd(address: ptr [float32]; val: float32): float32		350
+nim	hippoAtomicSub	hippo.html#hippoAtomicSub.t,ptr.,int32	template hippoAtomicSub(address: ptr [int32]; val: int32): int32		359
+nim	hippoAtomicSub	hippo.html#hippoAtomicSub.t,ptr.,uint32	template hippoAtomicSub(address: ptr [uint32]; val: uint32): uint32		368
+nim	hippoAtomicExch	hippo.html#hippoAtomicExch.t,ptr.,int32	template hippoAtomicExch(address: ptr [int32]; val: int32): int32		377
+nim	hippoAtomicExch	hippo.html#hippoAtomicExch.t,ptr.,uint32	template hippoAtomicExch(address: ptr [uint32]; val: uint32): uint32		386
+nim	hippoAtomicCAS	hippo.html#hippoAtomicCAS.t,ptr.,int32,int32	template hippoAtomicCAS(address: ptr [int32]; compare: int32; val: int32): int32		395
+nim	hippoAtomicCAS	hippo.html#hippoAtomicCAS.t,ptr.,uint32,uint32	template hippoAtomicCAS(address: ptr [uint32]; compare: uint32; val: uint32): uint32		404
+nim	hippoAtomicMin	hippo.html#hippoAtomicMin.t,ptr.,int32	template hippoAtomicMin(address: ptr [int32]; val: int32): int32		424
+nim	hippoAtomicMin	hippo.html#hippoAtomicMin.t,ptr.,uint32	template hippoAtomicMin(address: ptr [uint32]; val: uint32): uint32		435
+nim	hippoAtomicMax	hippo.html#hippoAtomicMax.t,ptr.,int32	template hippoAtomicMax(address: ptr [int32]; val: int32): int32		446
+nim	hippoAtomicMax	hippo.html#hippoAtomicMax.t,ptr.,uint32	template hippoAtomicMax(address: ptr [uint32]; val: uint32): uint32		457
+nim	hippoAtomicAnd	hippo.html#hippoAtomicAnd.t,ptr.,int32	template hippoAtomicAnd(address: ptr [int32]; val: int32): int32		468
+nim	hippoAtomicAnd	hippo.html#hippoAtomicAnd.t,ptr.,uint32	template hippoAtomicAnd(address: ptr [uint32]; val: uint32): uint32		477
+nim	hippoAtomicOr	hippo.html#hippoAtomicOr.t,ptr.,int32	template hippoAtomicOr(address: ptr [int32]; val: int32): int32		486
+nim	hippoAtomicOr	hippo.html#hippoAtomicOr.t,ptr.,uint32	template hippoAtomicOr(address: ptr [uint32]; val: uint32): uint32		495
+nim	hippoAtomicXor	hippo.html#hippoAtomicXor.t,ptr.,int32	template hippoAtomicXor(address: ptr [int32]; val: int32): int32		504
+nim	hippoAtomicXor	hippo.html#hippoAtomicXor.t,ptr.,uint32	template hippoAtomicXor(address: ptr [uint32]; val: uint32): uint32		513
+nim	HippoHostAllocDefault	hippo.html#HippoHostAllocDefault	const HippoHostAllocDefault		524
+nim	HippoHostAllocPortable	hippo.html#HippoHostAllocPortable	const HippoHostAllocPortable		525
+nim	HippoHostAllocMapped	hippo.html#HippoHostAllocMapped	const HippoHostAllocMapped		526
+nim	HippoHostAllocWriteCombined	hippo.html#HippoHostAllocWriteCombined	const HippoHostAllocWriteCombined		527
+nim	hippoHostAlloc	hippo.html#hippoHostAlloc.t,int,uint32	template hippoHostAlloc(size: int; flags: uint32 = HippoHostAllocDefault): pointer		529
+nim	HippoHostRegisterDefault	hippo.html#HippoHostRegisterDefault	const HippoHostRegisterDefault		544
+nim	HippoHostRegisterPortable	hippo.html#HippoHostRegisterPortable	const HippoHostRegisterPortable		545
+nim	HippoHostRegisterMapped	hippo.html#HippoHostRegisterMapped	const HippoHostRegisterMapped		546
+nim	HippoHostRegisterReadOnly	hippo.html#HippoHostRegisterReadOnly	const HippoHostRegisterReadOnly		547
+nim	hippoHostRegister	hippo.html#hippoHostRegister,pointer,int,uint32	proc hippoHostRegister(host: pointer; size: int;\n                  flags: uint32 = HippoHostRegisterMapped)		549
+nim	hippoHostUnregister	hippo.html#hippoHostUnregister,pointer	proc hippoHostUnregister(host: pointer)		560
+nim	hippoHostGetDevicePointer	hippo.html#hippoHostGetDevicePointer,pointer	proc hippoHostGetDevicePointer(host: pointer): pointer		569
+nim	hippoHostFree	hippo.html#hippoHostFree.t,pointer	template hippoHostFree(p: pointer)		579
+nim	HippoEvent	hippo.html#HippoEvent	type HippoEvent		592
+nim	hippoEventCreate	hippo.html#hippoEventCreate.t	template hippoEventCreate(): HippoEvent		602
+nim	hippoEventDestroy	hippo.html#hippoEventDestroy.t,HippoEvent	template hippoEventDestroy(event: HippoEvent)		613
+nim	hippoEventCreateWithFlags	hippo.html#hippoEventCreateWithFlags.t,uint32	template hippoEventCreateWithFlags(flags: uint32 = 0'u32): HippoEvent		622
+nim	hippoEventRecord	hippo.html#hippoEventRecord.t,HippoEvent,HippoStream	template hippoEventRecord(event: HippoEvent; stream: HippoStream = nil)		633
+nim	hippoEventQuery	hippo.html#hippoEventQuery.t,HippoEvent	template hippoEventQuery(event: HippoEvent): bool		642
+nim	hippoEventSynchronize	hippo.html#hippoEventSynchronize.t,HippoEvent	template hippoEventSynchronize(event: HippoEvent)		663
+nim	hippoEventElapsedTime	hippo.html#hippoEventElapsedTime.t,HippoEvent,HippoEvent	template hippoEventElapsedTime(start: HippoEvent; stop: HippoEvent): float32		672
+nim	hippoGetDeviceCount	hippo.html#hippoGetDeviceCount	proc hippoGetDeviceCount(): cint		685
+nim	hippoSetDevice	hippo.html#hippoSetDevice,cint	proc hippoSetDevice(device: cint)		692
+nim	HippoDeviceProp	hippo.html#HippoDeviceProp	type HippoDeviceProp		703
+nim	hippoGetDevice	hippo.html#hippoGetDevice.t	template hippoGetDevice(): cint		708
+nim	hippoGetDeviceProperties	hippo.html#hippoGetDeviceProperties.t,hipDeviceProp_t,cint	template hippoGetDeviceProperties(prop: var HippoDeviceProp; device: cint)		719
+nim	hippoDeviceInfo	hippo.html#hippoDeviceInfo	proc hippoDeviceInfo(): tuple[cuCount, ldsBytes, warpSize: int]		728
+nim	`=destroy`	hippo.html#=destroy,GpuMemory	proc `=destroy`(mem: var GpuMemory)		739
+nim	hippoLaunchKernel	hippo.html#hippoLaunchKernel.t,untyped,Dim3,Dim3,uint32,HippoStream,untyped	template hippoLaunchKernel(kernel: untyped; ## The GPU kernel procedure to launch\n                  gridDim: Dim3 = newDim3(1, 1, 1); ## default to a grid of 1 block\n                  blockDim: Dim3 = newDim3(1, 1, 1); ## default to 1 thread per block\n                  sharedMemBytes: uint32 = 0; ## dynamic shared memory amount to allocate\n                  stream: HippoStream = nil; ## Which device stream to run under (defaults to null)\n                  args: untyped)		792
+nim	hippoLaunchCooperative	hippo.html#hippoLaunchCooperative.t,untyped,Dim3,Dim3,uint32,HippoStream,untyped	template hippoLaunchCooperative(kernel: untyped; gridDim: Dim3 = newDim3(1, 1, 1);\n                       blockDim: Dim3 = newDim3(1, 1, 1);\n                       sharedMemBytes: uint32 = 0; stream: HippoStream = nil;\n                       args: untyped)		834
+nim	hippoGridSync	hippo.html#hippoGridSync.t	template hippoGridSync()		865
+nim	hippoMaxActiveBlocksPerSM	hippo.html#hippoMaxActiveBlocksPerSM,pointer,int,int	proc hippoMaxActiveBlocksPerSM(kernel: pointer; blockSize: int; sharedMem: int = 0): int		875
+nim	hippoGlobal	hippo.html#hippoGlobal.m,untyped	macro hippoGlobal(fn: untyped): untyped		894
+nim	hippoDevice	hippo.html#hippoDevice.m,untyped	macro hippoDevice(fn: untyped): untyped		945
+nim	hippoDeviceInline	hippo.html#hippoDeviceInline.m,untyped	macro hippoDeviceInline(fn: untyped): untyped		962
+nim	hippoHost	hippo.html#hippoHost.m,untyped	macro hippoHost(fn: untyped): untyped		982
+nim	hippoHostDevice	hippo.html#hippoHostDevice.m,untyped	macro hippoHostDevice(fn: untyped): untyped		996
+nim	hippoHostDeviceInline	hippo.html#hippoHostDeviceInline.m,untyped	macro hippoHostDeviceInline(fn: untyped): untyped		1013
+nim	hippoShared	hippo.html#hippoShared.m,untyped	macro hippoShared(v: untyped): untyped		1032
+nim	hippoConstant	hippo.html#hippoConstant.m,untyped	macro hippoConstant(v: untyped): untyped		1057
+nim	hippoArgs	hippo.html#hippoArgs.m,varargs[untyped]	macro hippoArgs(args: varargs[untyped]): untyped		1081
+nim	hippoExp	hippo.html#hippoExp.t,cfloat	template hippoExp(x: cfloat): cfloat		1092
+nim	hippoExp	hippo.html#hippoExp.t,cdouble	template hippoExp(x: cdouble): cdouble		1102
+nim	hippoLog	hippo.html#hippoLog.t,cfloat	template hippoLog(x: cfloat): cfloat		1112
+nim	hippoLog	hippo.html#hippoLog.t,cdouble	template hippoLog(x: cdouble): cdouble		1122
+nim	hippoSin	hippo.html#hippoSin.t,cfloat	template hippoSin(x: cfloat): cfloat		1132
+nim	hippoCos	hippo.html#hippoCos.t,cfloat	template hippoCos(x: cfloat): cfloat		1142
+nim	hippoSqrt	hippo.html#hippoSqrt.t,cfloat	template hippoSqrt(x: cfloat): cfloat		1152
+nim	hippoPow	hippo.html#hippoPow.t,cfloat,cfloat	template hippoPow(base: cfloat; exp: cfloat): cfloat		1162
+nim	hippoPow	hippo.html#hippoPow.t,cdouble,cdouble	template hippoPow(base: cdouble; exp: cdouble): cdouble		1172
+nim	hippoFabsf	hippo.html#hippoFabsf.t,cfloat	template hippoFabsf(x: cfloat): cfloat		1182
+nim	hippoFmaxf	hippo.html#hippoFmaxf.t,cfloat,cfloat	template hippoFmaxf(a: cfloat; b: cfloat): cfloat		1188
+nim	hippoRoundf	hippo.html#hippoRoundf.t,cfloat	template hippoRoundf(x: cfloat): cfloat		1194
+nim	hippoExpf	hippo.html#hippoExpf.t,cfloat	template hippoExpf(x: cfloat): cfloat		1200
+nim	hippoTanhf	hippo.html#hippoTanhf.t,cfloat	template hippoTanhf(x: cfloat): cfloat		1208
+nim	hippoCoshf	hippo.html#hippoCoshf.t,cfloat	template hippoCoshf(x: cfloat): cfloat		1215
+nim	hippoRsqrtf	hippo.html#hippoRsqrtf.t,cfloat	template hippoRsqrtf(x: cfloat): cfloat		1222
+nim	hippoFminf	hippo.html#hippoFminf.t,cfloat,cfloat	template hippoFminf(a: cfloat; b: cfloat): cfloat		1229
+nim	hippoFmaf	hippo.html#hippoFmaf.t,cfloat,cfloat,cfloat	template hippoFmaf(a: cfloat; b: cfloat; c: cfloat): cfloat		1236
+nim	hippoShflDown	hippo.html#hippoShflDown.t,cfloat,int	template hippoShflDown(val: cfloat; delta: int): cfloat		1243
+nim	hippoShflDown	hippo.html#hippoShflDown.t,cint,int	template hippoShflDown(val: cint; delta: int): cint		1248
+nim	hippoShfl	hippo.html#hippoShfl.t,cfloat,int	template hippoShfl(val: cfloat; srcLane: int): cfloat		1252
+nim	hippoShfl	hippo.html#hippoShfl.t,cint,int	template hippoShfl(val: cint; srcLane: int): cint		1256
+nim	hippoShflDown	hippo.html#hippoShflDown.t,cuint,int	template hippoShflDown(val: cuint; delta: int): cuint		1260
+nim	hippoShflDown	hippo.html#hippoShflDown.t,cfloat,int,int	template hippoShflDown(val: cfloat; delta: int; width: int): cfloat		1264
+nim	hippoShflDown	hippo.html#hippoShflDown.t,cint,int,int	template hippoShflDown(val: cint; delta: int; width: int): cint		1268
+nim	hippoShflDown	hippo.html#hippoShflDown.t,cuint,int,int	template hippoShflDown(val: cuint; delta: int; width: int): cuint		1272
+nim	hippoShflXor	hippo.html#hippoShflXor.t,cfloat,int	template hippoShflXor(val: cfloat; laneMask: int): cfloat		1276
+nim	hippoShflXor	hippo.html#hippoShflXor.t,cint,int	template hippoShflXor(val: cint; laneMask: int): cint		1280
+nim	HippoWarpSize	hippo.html#HippoWarpSize	const HippoWarpSize		1284
+nim	hippoDynamicShared	hippo.html#hippoDynamicShared.t,typedesc	template hippoDynamicShared(T: typedesc): ptr UncheckedArray[T:type]		1287
+nim	warpReduceSum	hippo.html#warpReduceSum,cfloat	proc warpReduceSum(v: cfloat): cfloat		977
+nim	warpReduceMax	hippo.html#warpReduceMax,cfloat	proc warpReduceMax(v: cfloat): cfloat		977
+nim	blockReduceSum	hippo.html#blockReduceSum,cfloat,ptr.cfloat	proc blockReduceSum(v: cfloat; shared: ptr cfloat): cfloat		977
+nim	hippoRandUint32	hippo.html#hippoRandUint32,uint32,uint32	proc hippoRandUint32(pos: uint32; seed: uint32): uint32		1027
+nim	hippoHalfToFloat	hippo.html#hippoHalfToFloat.t,uint16	template hippoHalfToFloat(h: uint16): cfloat		1372
+nim	hippoFloatToHalf	hippo.html#hippoFloatToHalf.t,cfloat	template hippoFloatToHalf(f: cfloat): uint16		1377
+nim	hippoLoadU32	hippo.html#hippoLoadU32.t,ptr.uint8	template hippoLoadU32(p: ptr uint8): uint32		1382
+nim	hippoLoadU64	hippo.html#hippoLoadU64.t,ptr.uint8	template hippoLoadU64(p: ptr uint8): uint64		1387
+nim	hippoLoadF32x4	hippo.html#hippoLoadF32x4.t,ptr.cfloat,cfloat,cfloat,cfloat,cfloat	template hippoLoadF32x4(p: ptr cfloat; x0, x1, x2, x3: var cfloat)		1391
+nim	hippoVsubss4	hippo.html#hippoVsubss4.t,cint,cint	template hippoVsubss4(a, b: cint): cint		1395
+nim	hippoSdot4	hippo.html#hippoSdot4.t,cint,cint,cint	template hippoSdot4(a, b: cint; c: cint): cint		1412
+nim	hippoUseGLDevice	hippo.html#hippoUseGLDevice	proc hippoUseGLDevice(): cint		1453
+nim	hippoGraphicsGLRegisterBuffer	hippo.html#hippoGraphicsGLRegisterBuffer,cuint	proc hippoGraphicsGLRegisterBuffer(buffer: cuint; writeDiscard = true): HippoGraphicsResource		1471
+nim	hippoGraphicsMap	hippo.html#hippoGraphicsMap,HippoGraphicsResource,HippoStream	proc hippoGraphicsMap(resource: HippoGraphicsResource; stream: HippoStream)		1481
+nim	hippoGraphicsMappedPointer	hippo.html#hippoGraphicsMappedPointer,HippoGraphicsResource	proc hippoGraphicsMappedPointer(resource: HippoGraphicsResource): tuple[\n    data: pointer, sizeBytes: int]		1489
+nim	hippoGraphicsUnmap	hippo.html#hippoGraphicsUnmap,HippoGraphicsResource,HippoStream	proc hippoGraphicsUnmap(resource: HippoGraphicsResource; stream: HippoStream)		1499
+nim	hippoGraphicsUnregister	hippo.html#hippoGraphicsUnregister,HippoGraphicsResource	proc hippoGraphicsUnregister(resource: HippoGraphicsResource)		1507
+nim	hippoMallocPitch	hippo.html#hippoMallocPitch.t,int,int	template hippoMallocPitch(widthBytes, height: int): untyped		1516
+nim	hippoMemcpy2D	hippo.html#hippoMemcpy2D.t,pointer,int,pointer,int,int,int,hipMemcpyKind	template hippoMemcpy2D(dst: pointer; dstPitchBytes: int; src: pointer;\n              srcPitchBytes, widthBytes, height: int; kind: HippoMemcpyKind)		1534
+nim	hippoCreateFloatTexture1D	hippo.html#hippoCreateFloatTexture1D,GpuRef,int	proc hippoCreateFloatTexture1D(memory: GpuRef; count: int): HippoFloatTexture		1544
+nim	hippoCreateFloatTexture2D	hippo.html#hippoCreateFloatTexture2D,GpuRef,int,int,int	proc hippoCreateFloatTexture2D(memory: GpuRef; width, height, pitchBytes: int): HippoFloatTexture		1557
+nim	hippoDestroyFloatTexture	hippo.html#hippoDestroyFloatTexture,HippoFloatTexture	proc hippoDestroyFloatTexture(texture: HippoFloatTexture)		1575
+nim	hippoTex1DFetch	hippo.html#hippoTex1DFetch,HippoFloatTexture,cint	proc hippoTex1DFetch(texture: HippoFloatTexture; index: cint): cfloat		977
+nim	hippoTex2D	hippo.html#hippoTex2D,HippoFloatTexture,cfloat,cfloat	proc hippoTex2D(texture: HippoFloatTexture; x, y: cfloat): cfloat		977
 nimgrp	hipatomicadd	hippo.html#hipAtomicAdd-procs-all	proc		156
 nimgrp	hipatomicexch	hippo.html#hipAtomicExch-procs-all	proc		164
 nimgrp	hipatomicmin	hippo.html#hipAtomicMin-procs-all	proc		172
@@ -322,21 +322,21 @@ nimgrp	shfl	hippo.html#shfl-procs-all	proc		437
 nimgrp	hipatomiccas	hippo.html#hipAtomicCAS-procs-all	proc		168
 nimgrp	shfldown	hippo.html#shflDown-procs-all	proc		431
 nimgrp	hipatomicsub	hippo.html#hipAtomicSub-procs-all	proc		160
-nimgrp	hippoatomicexch	hippo.html#hippoAtomicExch-templates-all	template		373
-nimgrp	hippopow	hippo.html#hippoPow-templates-all	template		1161
-nimgrp	hipposhflxor	hippo.html#hippoShflXor-templates-all	template		1275
-nimgrp	hippolog	hippo.html#hippoLog-templates-all	template		1111
-nimgrp	hippoatomicmax	hippo.html#hippoAtomicMax-templates-all	template		442
-nimgrp	hippoatomicsub	hippo.html#hippoAtomicSub-templates-all	template		355
-nimgrp	hippoatomicmin	hippo.html#hippoAtomicMin-templates-all	template		420
-nimgrp	hippoexp	hippo.html#hippoExp-templates-all	template		1091
-nimgrp	hippoatomicxor	hippo.html#hippoAtomicXor-templates-all	template		500
-nimgrp	hipposhfldown	hippo.html#hippoShflDown-templates-all	template		1242
-nimgrp	hippoatomicand	hippo.html#hippoAtomicAnd-templates-all	template		464
-nimgrp	hippomemcpy	hippo.html#hippoMemcpy-templates-all	template		135
-nimgrp	hippoatomicadd	hippo.html#hippoAtomicAdd-templates-all	template		328
-nimgrp	hippoatomiccas	hippo.html#hippoAtomicCAS-templates-all	template		391
-nimgrp	hippomemsetasync	hippo.html#hippoMemsetAsync-templates-all	template		299
-nimgrp	hippomemset	hippo.html#hippoMemset-templates-all	template		281
-nimgrp	hipposhfl	hippo.html#hippoShfl-templates-all	template		1251
-nimgrp	hippoatomicor	hippo.html#hippoAtomicOr-templates-all	template		482
+nimgrp	hippoatomicexch	hippo.html#hippoAtomicExch-templates-all	template		377
+nimgrp	hippopow	hippo.html#hippoPow-templates-all	template		1162
+nimgrp	hipposhflxor	hippo.html#hippoShflXor-templates-all	template		1276
+nimgrp	hippolog	hippo.html#hippoLog-templates-all	template		1112
+nimgrp	hippoatomicmax	hippo.html#hippoAtomicMax-templates-all	template		446
+nimgrp	hippoatomicsub	hippo.html#hippoAtomicSub-templates-all	template		359
+nimgrp	hippoatomicmin	hippo.html#hippoAtomicMin-templates-all	template		424
+nimgrp	hippoexp	hippo.html#hippoExp-templates-all	template		1092
+nimgrp	hippoatomicxor	hippo.html#hippoAtomicXor-templates-all	template		504
+nimgrp	hipposhfldown	hippo.html#hippoShflDown-templates-all	template		1243
+nimgrp	hippoatomicand	hippo.html#hippoAtomicAnd-templates-all	template		468
+nimgrp	hippomemcpy	hippo.html#hippoMemcpy-templates-all	template		139
+nimgrp	hippoatomicadd	hippo.html#hippoAtomicAdd-templates-all	template		332
+nimgrp	hippoatomiccas	hippo.html#hippoAtomicCAS-templates-all	template		395
+nimgrp	hippomemsetasync	hippo.html#hippoMemsetAsync-templates-all	template		303
+nimgrp	hippomemset	hippo.html#hippoMemset-templates-all	template		285
+nimgrp	hipposhfl	hippo.html#hippoShfl-templates-all	template		1252
+nimgrp	hippoatomicor	hippo.html#hippoAtomicOr-templates-all	template		486

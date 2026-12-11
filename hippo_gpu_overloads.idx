@@ -1,0 +1,2 @@
+nimTitle	hippo_gpu_overloads	hippo_gpu_overloads.html	module hippo_gpu_overloads		0
+nim	prepareGpuDeviceBody	hippo_gpu_overloads.html#prepareGpuDeviceBody,NimNode	proc prepareGpuDeviceBody(fn: NimNode)		52
