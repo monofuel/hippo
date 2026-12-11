@@ -19,7 +19,7 @@
 
 import
   std/[macros, math, strutils, typetraits],
-  ./hippo
+  ./[hippo, hippo_kernel_args]
 
 type
   HippoRtcError* = object of CatchableError
@@ -632,21 +632,7 @@ when HippoRtcAvailable:
     if kernel == nil or kernel.module == nil:
       raise newException(HippoRtcError, "RTC kernel is closed")
     checkContext(kernel)
-    const count = block:
-      var
-        dummy: Args
-        count = 0
-      for _ in fields(dummy):
-        inc count
-      count
-    var
-      values = args
-      addresses: array[count, pointer]
-      i = 0
-    for value in fields(values):
-      addresses[i] = addr value
-      inc i
-    let params = when count == 0: nil else: addr addresses[0]
-    rtcCheck(rtcLaunch(kernel.fn, gridDim.x, gridDim.y, gridDim.z,
-      blockDim.x, blockDim.y, blockDim.z, sharedMemBytes, stream, params, nil),
-      "Launching RTC kernel")
+    withKernelArgumentAddresses(args, params):
+      rtcCheck(rtcLaunch(kernel.fn, gridDim.x, gridDim.y, gridDim.z,
+        blockDim.x, blockDim.y, blockDim.z, sharedMemBytes, stream, params, nil),
+        "Launching RTC kernel")
