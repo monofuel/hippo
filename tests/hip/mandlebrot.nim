@@ -1,126 +1,139 @@
-import hippo, boxy, pixie, opengl, windy
+## Manual Mandelbrot and Julia set demo.
+## Click or drag in the left panel to render its Julia set on the right.
+## The Mandelbrot image is saved to mandlebrot.png at startup.
 
-## Manual Mandelbrot set demo similar to tests/hip/julia.nim.
-##
-## This file mirrors the original CUDA/HIP Julia sample but instead renders
-## the Mandelbrot set. Each pixel maps to a point `c` on the complex plane
-## and we iterate the classic equation `z_{n+1} = z_n^2 + c`, starting with
-## `z_0 = 0`. Pixels that remain bounded after the maximum iteration count
-## are considered part of the Mandelbrot set and rendered in white. All other
-## pixels diverge and are coloured black. The resulting image is displayed in
-## a window and saved to `mandlebrot.png`.
+import
+  boxy, pixie, opengl, windy,
+  hippo
 
-const DIM = 1000
+const
+  Dim = 1000
+  BlockSize = 256'u32
+  ViewScale = 1.5'f32
 
-type CuComplex {.exportcpp.} = object
-  r: cfloat
-  i: cfloat
+proc planeCoordinate(pixel: int): cfloat {.hippoHostDeviceInline.} =
+  ## Map an image coordinate to the same complex-plane axis on host and device.
+  ViewScale * (1'f32 - 2'f32 * cfloat(pixel) / cfloat(Dim))
 
-# Complex helpers -----------------------------------------------------------
+proc inSet(zReal, zImag, cReal, cImag: cfloat): uint8 {.hippoDeviceInline.} =
+  ## Evaluate whether z stays bounded under repeated z² + c.
+  var
+    real = zReal
+    imag = zImag
+  for _ in 0 ..< 200:
+    let nextReal = real * real - imag * imag + cReal
+    imag = 2'f32 * real * imag + cImag
+    real = nextReal
+    if real * real + imag * imag > 1000'f32:
+      return 0'u8
+  1'u8
 
-proc newCuComplex(a, b: float): CuComplex {.hippoDevice.} =
-  CuComplex(r: a, i: b)
-
-proc magnitude2(this: CuComplex): cfloat {.hippoDevice.} =
-  this.r * this.r + this.i * this.i
-
-proc multiply(a, b: CuComplex): CuComplex {.hippoDevice.} =
-  CuComplex(r: a.r * b.r - a.i * b.i, i: a.i * b.r + a.r * b.i)
-
-proc add(a, b: CuComplex): CuComplex {.hippoDevice.} =
-  CuComplex(r: a.r + b.r, i: a.i + b.i)
-
-# Mandelbrot evaluation ------------------------------------------------------
-
-proc mandelbrot(cx, cy: float): uint8 {.hippoDevice.} =
-  ## Evaluate whether the point (cx, cy) is in the Mandelbrot set.
-  var z = newCuComplex(0, 0)
-  let c = newCuComplex(cx, cy)
-
-  for n in 0 ..< 200:
-    z = multiply(z, z)
-    z = add(z, c)
-    if z.magnitude2() > 1000:      # Diverged.
-      return 0u8
-  1u8                                # In the set.
-
-proc mandelbrotPixel(x, y: int): uint8 {.hippoDevice.} =
-  ## Map pixel coordinate to complex plane and evaluate membership.
-  const scale: float = 1.5
-  let jx: float = scale * (DIM / 2.0 - x.float) / (DIM / 2.0)
-  let jy: float = scale * (DIM / 2.0 - y.float) / (DIM / 2.0)
-  mandelbrot(jx, jy)
-
-# Kernel --------------------------------------------------------------------
-
-proc mandelbrotKernel(p: pointer) {.hippoGlobal.} =
-  let tid = blockIdx.x.int * blockDim.x.int + threadIdx.x.int
-  if tid >= DIM * DIM:
+proc fractalKernel(output: pointer; julia: bool; cReal, cImag: cfloat) {.hippoGlobal.} =
+  ## Render one pixel from either a varying c or a varying initial z.
+  let index = int(blockIdx.x) * int(blockDim.x) + int(threadIdx.x)
+  if index >= Dim * Dim:
     return
-    
-  let x = tid mod DIM
-  let y = tid div DIM
+  let
+    x = planeCoordinate(index mod Dim)
+    y = planeCoordinate(index div Dim)
+    value = if julia: inSet(x, y, cReal, cImag) else: inSet(0, 0, x, y)
+    pixels = cast[ptr UncheckedArray[uint8]](output)
+  pixels[index * 4] = 255'u8 * value
+  pixels[index * 4 + 1] = 0
+  pixels[index * 4 + 2] = 0
+  pixels[index * 4 + 3] = 255
 
-  let value = mandelbrotPixel(x, y)
+proc renderFractal(image: Image; buffer: GpuRef; julia: bool; cReal, cImag: cfloat) =
+  ## Render into the reusable device buffer and read the image back.
+  const blocks = (uint32(Dim * Dim) + BlockSize - 1) div BlockSize
+  var
+    juliaArg = julia
+    realArg = cReal
+    imagArg = cImag
+  hippoLaunchKernel(fractalKernel, gridDim = newDim3(blocks),
+    blockDim = newDim3(BlockSize), args = hippoArgs(buffer.p, juliaArg, realArg, imagArg))
+  hippoSynchronize()
+  hippoMemcpy(addr image.data[0], buffer, image.data.len * sizeof(ColorRGBX),
+    HippoMemcpyDeviceToHost)
 
-  let res = cast[ptr UncheckedArray[uint8]](p)
-  res[tid * 4 + 0] = 255u8 * value
-  res[tid * 4 + 1] = 0u8
-  res[tid * 4 + 2] = 0u8
-  res[tid * 4 + 3] = 255u8
-
-# Utility -------------------------------------------------------------------
-
-proc displayUntilExit(image: Image) =
-  let windowSize = ivec2(DIM, DIM)
-  let window = newWindow("Mandelbrot", windowSize)
-  makeContextCurrent(window)
-  loadExtensions()
-  let bxy = newBoxy()
-
-  bxy.addImage("bg", image)
-
-  proc display() =
-    bxy.beginFrame(windowSize)
-    bxy.drawImage("bg", rect = rect(vec2(0, 0), windowSize.vec2))
-    bxy.endFrame()
-    window.swapBuffers()
-
-  while not window.closeRequested:
-    display()
-    pollEvents()
-
-proc getSize*(image: Image): int =
-  image.width * image.height * 4 * sizeof(uint8)
-
-# Main ----------------------------------------------------------------------
+proc panelSide(size: IVec2): int =
+  ## Give the two panels equal square viewports inside the current window.
+  min(size.x.int div 2, size.y.int)
 
 proc main() =
-  var image = newImage(DIM, DIM)
-  
-  let devBitmap = hippoMalloc(image.getSize())
-  
-  const blockSize = 256
-  let totalElements = DIM * DIM
-  let numBlocks = (totalElements + blockSize - 1) div blockSize
-  let grid = newDim3(numBlocks.uint32)
-  let blockDim = newDim3(blockSize.uint32)
+  ## Show the Mandelbrot set and update the Julia preview on left clicks and drags.
+  let
+    mandelbrot = newImage(Dim, Dim)
+    julia = newImage(Dim, Dim)
+    buffer = hippoMalloc(mandelbrot.data.len * sizeof(ColorRGBX))
+    window = newWindow("Mandelbrot and Julia (click or drag the left panel)", ivec2(Dim, Dim div 2))
+  makeContextCurrent(window)
+  loadExtensions()
+  let renderer = newBoxy()
+  var
+    selectedReal = -0.8'f32
+    selectedImag = 0.156'f32
+    renderJulia = true
+    dragging = false
 
-  hippoLaunchKernel(
-    mandelbrotKernel,
-    gridDim = grid,
-    blockDim = blockDim,
-    args = hippoArgs(devBitmap.p)
-  )
-  
-  hippoSynchronize()
+  proc selectPoint(x, y, side: int) =
+    ## Map a left-panel pixel to the complex plane and queue a Julia redraw when it changes.
+    let
+      nextReal = planeCoordinate(x * Dim div side)
+      nextImag = planeCoordinate(y * Dim div side)
+    if nextReal != selectedReal or nextImag != selectedImag:
+      selectedReal = nextReal
+      selectedImag = nextImag
+      renderJulia = true
 
-  hippoMemcpy(addr image.data[0], devBitmap, image.getSize(), HippoMemcpyDeviceToHost)
+  renderFractal(mandelbrot, buffer, false, 0, 0)
+  mandelbrot.writeFile("mandlebrot.png")
+  renderer.addImage("mandelbrot", mandelbrot)
 
-  image.writeFile("mandlebrot.png")
+  window.onButtonPress = proc(button: Button) =
+    if button != MouseLeft:
+      return
+    let
+      side = panelSide(window.size)
+      pos = window.mousePos
+    if side > 0 and pos.x >= 0 and pos.y >= 0 and pos.x < side and pos.y < side:
+      dragging = true
+      selectPoint(pos.x.int, pos.y.int, side)
 
-  displayUntilExit(image)
+  window.onButtonRelease = proc(button: Button) =
+    if button == MouseLeft:
+      dragging = false
+
+  window.onMouseMove = proc() =
+    if not dragging:
+      return
+    if not window.buttonDown[MouseLeft]:
+      dragging = false
+      return
+    let side = panelSide(window.size)
+    if side > 0:
+      let pos = window.mousePos
+      selectPoint(clamp(pos.x.int, 0, side - 1), clamp(pos.y.int, 0, side - 1), side)
+
+  while not window.closeRequested:
+    pollEvents()
+    let side = panelSide(window.size)
+    if side == 0:
+      continue
+    if renderJulia:
+      renderFractal(julia, buffer, true, selectedReal, selectedImag)
+      renderer.addImage("julia", julia)
+      renderJulia = false
+    let panelSize = vec2(side.float32, side.float32)
+    renderer.beginFrame(window.size)
+    renderer.drawImage("mandelbrot", rect = rect(vec2(0, 0), panelSize))
+    renderer.drawImage("julia", rect = rect(vec2(side.float32, 0), panelSize))
+    renderer.endFrame()
+    window.swapBuffers()
+  window.onButtonPress = nil
+  window.onButtonRelease = nil
+  window.onMouseMove = nil
+  window.close()
 
 when isMainModule:
   main()
-
