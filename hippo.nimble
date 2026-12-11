@@ -1,4 +1,4 @@
-version     = "0.18.0"
+version     = "0.19.0"
 author      = "Andrew Brower"
 description = "HIP library for Nim"
 license     = "MIT"
