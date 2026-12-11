@@ -18,6 +18,14 @@ proc writeGlobalIndex(output: ptr[int32]){.hippoGlobal.} =
   let globalIdx = threadIdx.x + blockIdx.x * blockDim.x
   outputArray[globalIdx] = int32(globalIdx)
 
+proc writeMixedArguments(output: ptr float32; count: uint32; scale: float32) {.hippoGlobal.} =
+  ## Write a result that depends on the ordering and widths of scalar arguments.
+  output[] = float32(count) * scale
+
+proc emptyKernel() {.hippoGlobal.} =
+  ## Exercise launch without a native argument address array.
+  discard
+
 suite "kernel launch params":
   test "GpuRef arguments pass their device pointer":
     let memory = hippoMalloc(sizeof(int32))
@@ -28,6 +36,43 @@ suite "kernel launch params":
     hippoSynchronize()
     hippoMemcpy(addr actual, memory, sizeof(actual), HippoMemcpyDeviceToHost)
     check actual == 42
+
+  test "expressions and literals are evaluated once when packed":
+    let output = hippoMalloc(sizeof(float32))
+    var
+      calls = 0
+      base = 2'u32
+      actual: float32
+    proc count(): uint32 =
+      ## Return a computed argument and record how often the caller asks for it.
+      inc calls
+      base + 1
+    let arguments = hippoArgs(cast[ptr float32](output.p), count(), 1.5'f32)
+    base = 8
+    hippoLaunchKernel(writeMixedArguments, args = arguments)
+    hippoSynchronize()
+    hippoMemcpy(addr actual, output, sizeof(actual), HippoMemcpyDeviceToHost)
+    check calls == 1
+    check actual == 4.5'f32
+
+  test "zero arguments":
+    hippoLaunchKernel(emptyKernel, args = hippoArgs())
+    hippoSynchronize()
+
+  when HippoRuntime in ["HIP", "CUDA"]:
+    test "explicit native address arrays still work":
+      let output = hippoMalloc(sizeof(float32))
+      var
+        device = output.p
+        count = 2'u32
+        scale = 4'f32
+        actual: float32
+      let arguments = [cast[ptr pointer](addr device), cast[ptr pointer](addr count),
+        cast[ptr pointer](addr scale)]
+      hippoLaunchKernel(writeMixedArguments, args = arguments)
+      hippoSynchronize()
+      hippoMemcpy(addr actual, output, sizeof(actual), HippoMemcpyDeviceToHost)
+      check actual == 8'f32
 
   test "single_thread":
     var output = newSeq[int32](1)
