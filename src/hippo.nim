@@ -6,6 +6,9 @@ include ./gpu_macros
 # supported runtimes: HIP, HIP_CPU, CUDA, and SIMPLE
 const HippoRuntime* {.strdefine.} = "HIP"
 
+when HippoRuntime in ["HIP", "CUDA"]:
+  import ./hippo_gpu_overloads
+
 # supported platforms: amd, nvidia (auto-detected if not specified)
 const HippoPlatform* {.strdefine.} = ""
 
@@ -940,6 +943,8 @@ macro hippoGlobal*(fn: untyped): untyped =
 
     fn.addPragma(globalPragma[0])
     fn.addPragma(globalPragma[1])
+    when HippoRuntime in ["HIP", "CUDA"]:
+      prepareGpuDeviceBody(fn)
     result = quote do:
       {.push stackTrace: off, checks: off.}
       `fn`
@@ -954,6 +959,8 @@ macro hippoDevice*(fn: untyped): untyped =
 
     fn.addPragma(globalPragma[0])
     fn.addPragma(globalPragma[1])
+    when HippoRuntime in ["HIP", "CUDA"]:
+      prepareGpuDeviceBody(fn)
   quote do:
     {.push stackTrace: off, checks: off.}
     `fn`
@@ -971,6 +978,8 @@ macro hippoDeviceInline*(fn: untyped): untyped =
     fn.addPragma(globalPragma[0])
     fn.addPragma(globalPragma[1])
     fn.addPragma(globalPragma[2])
+    when HippoRuntime in ["HIP", "CUDA"]:
+      prepareGpuDeviceBody(fn)
   else:
     fn.addPragma(ident("inline"))
   quote do:
@@ -1002,6 +1011,8 @@ macro hippoHostDevice*(fn: untyped): untyped =
 
     fn.addPragma(globalPragma[0])
     fn.addPragma(globalPragma[1])
+    when HippoRuntime in ["HIP", "CUDA"]:
+      prepareGpuDeviceBody(fn)
   quote do:
     {.push stackTrace: off, checks: off.}
     `fn`
@@ -1017,6 +1028,8 @@ macro hippoHostDeviceInline*(fn: untyped): untyped =
     fn.addPragma(globalPragma[0])
     fn.addPragma(globalPragma[1])
     fn.addPragma(globalPragma[2])
+    when HippoRuntime in ["HIP", "CUDA"]:
+      prepareGpuDeviceBody(fn)
   else:
     fn.addPragma(ident("inline"))
   quote do:

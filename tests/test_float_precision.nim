@@ -5,6 +5,66 @@ import
 
 # Test floating point operations and precision
 
+type ScaledFloat = distinct float32
+
+when HippoRuntime in ["HIP", "CUDA"]:
+  {.pragma: deviceOverload, inline, codegenDecl: "__device__ static inline $# $#$#".}
+else:
+  {.pragma: deviceOverload, inline.}
+
+{.push stackTrace: off.}
+proc `+=`(target: var ScaledFloat; value: float32) {.deviceOverload.} =
+  ## Give this overload different semantics from the builtin assignment.
+  target = ScaledFloat(float32(target) + 2'f32 * value)
+{.pop.}
+
+proc takeIndex(index: var int): int {.hippoDeviceInline.} =
+  ## Return the current index before advancing it.
+  result = index
+  inc index
+
+proc addAtIndex(values: ptr UncheckedArray[float32]; index: var int) {.hippoDeviceInline.} =
+  ## Exercise the builtin inside a device helper with a side-effecting target.
+  values[takeIndex(index)] += 2'f32
+
+proc replaceThenReturn(target: var float32): float32 {.hippoDeviceInline.} =
+  ## Change the target during evaluation of a compound assignment's operand.
+  target = 10'f32
+  3'f32
+
+proc compoundArithmetic(output: ptr float32) {.hippoGlobal.} =
+  ## Exercise numeric compound assignments and preserve a custom overload.
+  let values = cast[ptr UncheckedArray[float32]](output)
+  var
+    index = 0
+    custom = ScaledFloat(1)
+    scalar = 3'f32
+    wide = 10'f64
+    signed = -3'i32
+    unsigned = 3'u32
+    aliased = 1'f32
+  values[0] = 7
+  addAtIndex(values, index)
+  custom += 3'f32
+  scalar += 1.5'f32
+  scalar -= 0.5'f32
+  scalar *= 3'f32
+  scalar /= 2'f32
+  wide += 2'f64
+  wide -= 3'f64
+  wide *= 2'f64
+  wide /= 4'f64
+  signed *= 4'i32
+  unsigned *= 5'u32
+  aliased += replaceThenReturn(aliased)
+  values[1] = float32(index)
+  values[2] = float32(custom)
+  values[3] = scalar
+  values[4] = float32(wide)
+  values[5] = float32(signed)
+  values[6] = float32(unsigned)
+  values[7] = aliased
+
 proc floatOperations(output: ptr[float32]){.hippoGlobal.} =
   ## Kernel that performs various float operations
   let outputArray = cast[ptr UncheckedArray[float32]](output)
@@ -37,6 +97,14 @@ proc doubleOperations(output: ptr[float64]){.hippoGlobal.} =
   outputArray[tid * 3 + 2] = result3
 
 suite "float precision":
+  test "compound arithmetic preserves overloads, operand order, and a single target evaluation":
+    var actual: array[8, float32]
+    let output = hippoMalloc(sizeof(actual))
+    hippoLaunchKernel(compoundArithmetic, args = hippoArgs(output.p))
+    hippoSynchronize()
+    hippoMemcpy(addr actual[0], output, sizeof(actual), HippoMemcpyDeviceToHost)
+    check actual == [9'f32, 1, 7, 6, 4.5, -12, 15, 13]
+
   test "float32_operations":
     const NumThreads = 4
     const ResultsPerThread = 3
