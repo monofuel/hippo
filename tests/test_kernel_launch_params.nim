@@ -5,6 +5,13 @@ import
 
 # Test various kernel launch parameter combinations
 
+type KernelValue = object
+  p: int32
+
+proc writeKernelValue(output: ptr int32; value: KernelValue) {.hippoGlobal.} =
+  ## Ensure an unrelated field called p stays part of its original argument.
+  output[] = value.p
+
 proc writeGlobalIndex(output: ptr[int32]){.hippoGlobal.} =
   ## Kernel that writes its global thread index
   let outputArray = cast[ptr UncheckedArray[int32]](output)
@@ -12,6 +19,16 @@ proc writeGlobalIndex(output: ptr[int32]){.hippoGlobal.} =
   outputArray[globalIdx] = int32(globalIdx)
 
 suite "kernel launch params":
+  test "GpuRef arguments pass their device pointer":
+    let memory = hippoMalloc(sizeof(int32))
+    var
+      value = KernelValue(p: 42)
+      actual: int32
+    hippoLaunchKernel(writeKernelValue, args = hippoArgs(memory, value))
+    hippoSynchronize()
+    hippoMemcpy(addr actual, memory, sizeof(actual), HippoMemcpyDeviceToHost)
+    check actual == 42
+
   test "single_thread":
     var output = newSeq[int32](1)
     var dev_output = hippoMalloc(sizeof(int32))
