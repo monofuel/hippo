@@ -5,6 +5,43 @@ import
 
 # Test floating point operations and precision
 
+type ScaledFloat = distinct float32
+
+when HippoRuntime in ["HIP", "CUDA"]:
+  {.pragma: deviceOverload, inline, codegenDecl: "__device__ static inline $# $#$#".}
+else:
+  {.pragma: deviceOverload, inline.}
+
+{.push stackTrace: off.}
+proc `+=`(target: var ScaledFloat; value: float32) {.deviceOverload.} =
+  ## Give this overload different semantics from the builtin assignment.
+  target = ScaledFloat(float32(target) + 2'f32 * value)
+{.pop.}
+
+proc takeIndex(index: var int): int {.hippoDeviceInline.} =
+  ## Return the current index before advancing it.
+  result = index
+  inc index
+
+proc addAtIndex(values: ptr UncheckedArray[float32]; index: var int) {.hippoDeviceInline.} =
+  ## Exercise the builtin inside a device helper with a side-effecting target.
+  values[takeIndex(index)] += 2'f32
+
+proc compoundAdd(output: ptr float32) {.hippoGlobal.} =
+  ## Exercise scalar assignment, indexed assignment, and a custom overload.
+  let values = cast[ptr UncheckedArray[float32]](output)
+  var
+    index = 0
+    custom = ScaledFloat(1)
+    scalar = 3'f32
+  values[0] = 7
+  addAtIndex(values, index)
+  custom += 3'f32
+  scalar += 1.5'f32
+  values[1] = float32(index)
+  values[2] = float32(custom)
+  values[3] = scalar
+
 proc floatOperations(output: ptr[float32]){.hippoGlobal.} =
   ## Kernel that performs various float operations
   let outputArray = cast[ptr UncheckedArray[float32]](output)
@@ -37,6 +74,14 @@ proc doubleOperations(output: ptr[float64]){.hippoGlobal.} =
   outputArray[tid * 3 + 2] = result3
 
 suite "float precision":
+  test "compound addition respects overloads and evaluates its target once":
+    var actual: array[4, float32]
+    let output = hippoMalloc(sizeof(actual))
+    hippoLaunchKernel(compoundAdd, args = hippoArgs(output.p))
+    hippoSynchronize()
+    hippoMemcpy(addr actual[0], output, sizeof(actual), HippoMemcpyDeviceToHost)
+    check actual == [9'f32, 1, 7, 4.5]
+
   test "float32_operations":
     const NumThreads = 4
     const ResultsPerThread = 3
