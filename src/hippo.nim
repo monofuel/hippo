@@ -1,5 +1,6 @@
 import
-  std/[strformat, os, macros]
+  std/[strformat, os, macros],
+  ./hippo_kernel_args
 
 include ./gpu_macros
 
@@ -767,7 +768,8 @@ when HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     stream: HippoStream = nil,
     args: tuple
     ): untyped =
-
+    ## Expand the fields of a stored tuple as HIP-CPU launch arguments.
+    let values = genSym(nskLet, "values")
     var callNode = newCall(bindSym"hipLaunchKernelGGL")
 
     # add the fixed vars
@@ -777,10 +779,12 @@ when HippoRuntime == "HIP" or HippoRuntime == "HIP_CPU":
     callNode.add sharedMemBytes
     callNode.add stream
 
-    # add every value of the tuple
-    for child in args:
-      callNode.add child
-    result = callNode
+    for index in 0 ..< args.getTypeImpl.len:
+      callNode.add newTree(nnkBracketExpr, values, newLit(index))
+    result = quote do:
+      block:
+        let `values` = `args`
+        `callNode`
 
 template hippoLaunchKernel*(
   kernel: untyped,                  ## The GPU kernel procedure to launch
@@ -788,7 +792,7 @@ template hippoLaunchKernel*(
   blockDim: Dim3 = newDim3(1,1,1),  ## default to 1 thread per block
   sharedMemBytes: uint32 = 0,       ## dynamic shared memory amount to allocate
   stream: HippoStream = nil,        ## Which device stream to run under (defaults to null)
-  args: untyped,     ## tuple of pointers to arguments (pointers to arguments! not arguments!) to pass to the GPU kernel
+  args: untyped,     ## Argument values from hippoArgs, or a native array of argument addresses.
 ) =
   var result: HippoError
   ## Launch a kernel on the GPU.
@@ -797,15 +801,10 @@ template hippoLaunchKernel*(
   ## If you need help debugging, you can call hippoSynchronize() to wait for the kernel to finish and report errors.
 
   when HippoRuntime == "HIP":
-    var kernelArgs = args  # stack-allocated array of ptr pointer
-    result = hipLaunchKernel(
-      cast[pointer](kernel),
-      gridDim,
-      blockDim,
-      cast[ptr pointer](addr kernelArgs[0]),
-      sharedMemBytes,
-      stream
-    )
+    withKernelArgumentAddresses(args, parameters):
+      result = hipLaunchKernel(
+        cast[pointer](kernel), gridDim, blockDim, parameters, sharedMemBytes, stream
+      )
   elif HippoRuntime == "HIP_CPU":
     hipLaunchKernelGGLWithTuple(
       kernel,
@@ -817,15 +816,10 @@ template hippoLaunchKernel*(
     )
     result = hipGetLastError()
   elif HippoRuntime == "CUDA":
-    var kernelArgs = args  # stack-allocated array of ptr pointer
-    result = cudaLaunchKernel(
-      cast[pointer](kernel),
-      gridDim,
-      blockDim,
-      cast[ptr pointer](addr kernelArgs[0]),
-      sharedMemBytes,
-      stream
-    )
+    withKernelArgumentAddresses(args, parameters):
+      result = cudaLaunchKernel(
+        cast[pointer](kernel), gridDim, blockDim, parameters, sharedMemBytes, stream
+      )
   elif HippoRuntime == "SIMPLE":
     simpleLaunchKernel(kernel, gridDim, blockDim, args, sharedMemBytes)
   else:
@@ -845,15 +839,13 @@ template hippoLaunchCooperative*(
   ## Launch a kernel using cooperative launch API, enabling grid-wide sync.
   ## The kernel can call hippoGridSync() for grid-level barriers.
   when HippoRuntime == "CUDA":
-    var kernelArgs = args
-    handleError(cudaLaunchCooperativeKernel(cast[pointer](kernel), gridDim, blockDim,
-      cast[ptr pointer](addr kernelArgs[0]), sharedMemBytes.csize_t, stream))
+    withKernelArgumentAddresses(args, parameters):
+      handleError(cudaLaunchCooperativeKernel(cast[pointer](kernel), gridDim, blockDim,
+        parameters, sharedMemBytes.csize_t, stream))
   elif HippoRuntime == "HIP":
-    var kernelArgs = args
-    handleError(hipLaunchCooperativeKernel(
-      cast[pointer](kernel), gridDim, blockDim,
-      cast[ptr pointer](addr kernelArgs[0]),
-      sharedMemBytes.csize_t, stream))
+    withKernelArgumentAddresses(args, parameters):
+      handleError(hipLaunchCooperativeKernel(cast[pointer](kernel), gridDim, blockDim,
+        parameters, sharedMemBytes.csize_t, stream))
   elif HippoRuntime == "SIMPLE":
     simpleLaunchKernel(kernel, gridDim, blockDim, args, sharedMemBytes)
   else:
@@ -1074,22 +1066,11 @@ template hippoArgumentValue(arg: untyped): untyped =
     arg
 
 macro hippoArgs*(args: varargs[untyped]): untyped =
-  ## Automatically convert varargs for use with CUDA/HIP.
+  ## Evaluate kernel arguments once and store their values as a tuple.
   ## A GpuRef passes its device pointer. Keep the buffer alive through execution.
-  ## CUDA/HIP expects an array of arguments or pointers depending on platform.
-  when HippoRuntime == "HIP_CPU" or HippoRuntime == "SIMPLE":
-    var tupleNode = newNimNode(nnkTupleConstr)
-    for arg in args:
-      tupleNode.add(newCall(bindSym"hippoArgumentValue", arg))
-    result = tupleNode
-  else:
-    var seqNode = newNimNode(nnkBracket)
-    for arg in args:
-      seqNode.add(
-        quote do:
-          cast[ptr pointer](addr hippoArgumentValue(`arg`))
-      )
-    result = seqNode  # stack-allocated array literal (no heap alloc)
+  result = newNimNode(nnkTupleConstr)
+  for arg in args:
+    result.add(newCall(bindSym"hippoArgumentValue", arg))
 
 # -------------------
 # Hippo Math Functions

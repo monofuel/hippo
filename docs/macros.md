@@ -80,7 +80,7 @@ proc useCoeff(output: ptr[float32]) {.hippoGlobal.} =
 ## Launch helpers
 
 ### hippoArgs
-- Packs kernel arguments in a backend-appropriate way.
+- Evaluates its arguments once and stores their values. Inline expressions and literals are supported.
 - Always use `hippoArgs(...)` when launching kernels with `hippoLaunchKernel`.
 - A `GpuRef` passes its device pointer. Keep the handle alive until the kernel finishes.
 
