@@ -1066,21 +1066,28 @@ macro hippoConstant*(v: untyped): untyped =
     quote do:
       `v`
 
+template hippoArgumentValue(arg: untyped): untyped =
+  ## Unwrap only Hippo's owning buffer handle.
+  when typeof(arg) is GpuRef:
+    arg.p
+  else:
+    arg
+
 macro hippoArgs*(args: varargs[untyped]): untyped =
   ## Automatically convert varargs for use with CUDA/HIP.
+  ## A GpuRef passes its device pointer. Keep the buffer alive through execution.
   ## CUDA/HIP expects an array of arguments or pointers depending on platform.
   when HippoRuntime == "HIP_CPU" or HippoRuntime == "SIMPLE":
-    # Create a tuple constructor with original arguments
     var tupleNode = newNimNode(nnkTupleConstr)
     for arg in args:
-      tupleNode.add(arg)
+      tupleNode.add(newCall(bindSym"hippoArgumentValue", arg))
     result = tupleNode
   else:
     var seqNode = newNimNode(nnkBracket)
     for arg in args:
       seqNode.add(
         quote do:
-          cast[ptr pointer](addr `arg`)
+          cast[ptr pointer](addr hippoArgumentValue(`arg`))
       )
     result = seqNode  # stack-allocated array literal (no heap alloc)
 
