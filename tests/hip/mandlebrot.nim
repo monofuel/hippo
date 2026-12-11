@@ -1,5 +1,5 @@
 ## Manual Mandelbrot and Julia set demo.
-## Click a point in the left panel to render its Julia set on the right.
+## Click or drag in the left panel to render its Julia set on the right.
 ## The Mandelbrot image is saved to mandlebrot.png at startup.
 
 import
@@ -61,12 +61,12 @@ proc panelSide(size: IVec2): int =
   min(size.x.int div 2, size.y.int)
 
 proc main() =
-  ## Show the Mandelbrot set and update the Julia preview after left clicks.
+  ## Show the Mandelbrot set and update the Julia preview on left clicks and drags.
   let
     mandelbrot = newImage(Dim, Dim)
     julia = newImage(Dim, Dim)
     buffer = hippoMalloc(mandelbrot.data.len * sizeof(ColorRGBX))
-    window = newWindow("Mandelbrot and Julia (click the left panel)", ivec2(Dim, Dim div 2))
+    window = newWindow("Mandelbrot and Julia (click or drag the left panel)", ivec2(Dim, Dim div 2))
   makeContextCurrent(window)
   loadExtensions()
   let renderer = newBoxy()
@@ -74,6 +74,17 @@ proc main() =
     selectedReal = -0.8'f32
     selectedImag = 0.156'f32
     renderJulia = true
+    dragging = false
+
+  proc selectPoint(x, y, side: int) =
+    ## Map a left-panel pixel to the complex plane and queue a Julia redraw when it changes.
+    let
+      nextReal = planeCoordinate(x * Dim div side)
+      nextImag = planeCoordinate(y * Dim div side)
+    if nextReal != selectedReal or nextImag != selectedImag:
+      selectedReal = nextReal
+      selectedImag = nextImag
+      renderJulia = true
 
   renderFractal(mandelbrot, buffer, false, 0, 0)
   mandelbrot.writeFile("mandlebrot.png")
@@ -86,9 +97,23 @@ proc main() =
       side = panelSide(window.size)
       pos = window.mousePos
     if side > 0 and pos.x >= 0 and pos.y >= 0 and pos.x < side and pos.y < side:
-      selectedReal = planeCoordinate(pos.x.int * Dim div side)
-      selectedImag = planeCoordinate(pos.y.int * Dim div side)
-      renderJulia = true
+      dragging = true
+      selectPoint(pos.x.int, pos.y.int, side)
+
+  window.onButtonRelease = proc(button: Button) =
+    if button == MouseLeft:
+      dragging = false
+
+  window.onMouseMove = proc() =
+    if not dragging:
+      return
+    if not window.buttonDown[MouseLeft]:
+      dragging = false
+      return
+    let side = panelSide(window.size)
+    if side > 0:
+      let pos = window.mousePos
+      selectPoint(clamp(pos.x.int, 0, side - 1), clamp(pos.y.int, 0, side - 1), side)
 
   while not window.closeRequested:
     pollEvents()
@@ -106,6 +131,8 @@ proc main() =
     renderer.endFrame()
     window.swapBuffers()
   window.onButtonPress = nil
+  window.onButtonRelease = nil
+  window.onMouseMove = nil
   window.close()
 
 when isMainModule:
