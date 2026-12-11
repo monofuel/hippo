@@ -6,6 +6,9 @@ include ./gpu_macros
 # supported runtimes: HIP, HIP_CPU, CUDA, and SIMPLE
 const HippoRuntime* {.strdefine.} = "HIP"
 
+when HippoRuntime in ["HIP", "CUDA"]:
+  import ./hippo_gpu_overloads
+
 # supported platforms: amd, nvidia (auto-detected if not specified)
 const HippoPlatform* {.strdefine.} = ""
 
@@ -895,41 +898,6 @@ proc hippoMaxActiveBlocksPerSM*(kernel: pointer; blockSize: int;
 # -------------------
 # Macros
 # these Nim macros wrap around the attributes required by cuda and hip (which are identical, and as such are here and not in hip.nim or cuda.nim).
-
-when HippoRuntime in ["HIP", "CUDA"]:
-  {.push warning[Deprecated]: off.}
-  proc isSystemFloatAddAssign(node: NimNode): bool =
-    ## Match only Nim's resolved floating-point compound addition.
-    node.kind in {nnkInfix, nnkCall, nnkCommand} and node.len == 3 and
-      node[0].kind == nnkSym and node[0].eqIdent("+=") and
-      node[0].owner == bindSym"float64".owner and node[1].kind == nnkHiddenAddr and
-      node[1][0].typeKind in {ntyFloat, ntyFloat32, ntyFloat64}
-  {.pop.}
-
-  proc rewriteDeviceFloatAddAssign(node: NimNode): NimNode =
-    ## Replace the host-only helper and evaluate the destination only once.
-    if isSystemFloatAddAssign(node):
-      let
-        target = rewriteDeviceFloatAddAssign(node[1][0])
-        value = rewriteDeviceFloatAddAssign(node[2])
-      return quote do:
-        block:
-          let destination = addr `target`
-          destination[] = destination[] + `value`
-    if node.len == 0:
-      return node
-    result = node.copyNimNode()
-    for child in node:
-      result.add(rewriteDeviceFloatAddAssign(child))
-
-  macro gpuDeviceBody(body: typed): untyped =
-    ## Lower compound addition after overload resolution.
-    rewriteDeviceFloatAddAssign(body)
-
-  proc prepareGpuDeviceBody(fn: NimNode) =
-    ## Apply GPU-only translations to routines with a Nim body.
-    if fn.body.kind != nnkEmpty:
-      fn.body = newCall(bindSym"gpuDeviceBody", fn.body)
 
 macro hippoGlobal*(fn: untyped): untyped =
   ## Declare a function as `__global__`. global functions are called from the host and run on the device.
